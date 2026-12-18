@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flux Tower Quiz</title><meta name="description" content="Ten-question quiz on eddy covariance, GPP partitioning, the Kok effect and u-star filtering.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; base-uri 'self'">
+<style>body{margin:0;font-family:Georgia,serif;background:#f4ecd9;color:#17352e}main{max-width:760px;margin:auto;padding:24px 18px}
+.card{background:#fffaf0;border:1px solid #d8c9a3;border-radius:16px;padding:20px}button{font:inherit;display:block;width:100%;text-align:left;min-height:48px;margin:10px 0;padding:12px;border:1px solid #17635a;border-radius:10px;background:#fff;cursor:pointer}
+button.correct{background:#dcebd8}button.wrong{background:#f3d5c8}.meta{font-family:ui-monospace,monospace;color:#5c6b62}a{color:#2e6f9e}</style></head>
+<body><main><p><a href="index.html">← Back to Flux Tower</a></p><h1>Flux Tower Quiz</h1>
+<p class="meta" id="progress"></p><div class="card"><h2 id="q"></h2><div id="opts"></div><p id="feedback" aria-live="polite"></p>
+<button id="next" style="display:none">Next question</button></div><p id="score"></p></main>
+<script>
+const Q=[
+['What does an eddy-covariance tower measure directly?',['GPP alone','Net ecosystem exchange','Leaf respiration','Soil respiration'],1,'NEE is the measured net flux; GPP and Reco come from partitioning models.','Pastorello et al. (2020)'],
+['With NEE = Reco − GPP, negative NEE means what?',['Net CO₂ release','Net CO₂ uptake','Zero respiration','Instrument failure'],1,'Uptake exceeds release, so the signed sum falls below zero.','Reichstein et al. (2005)'],
+['The nighttime method fits which relationship?',['Reco against temperature at night','GPP against leaf area','NEE against wind direction','Reco against soil carbon'],0,'Night NEE equals Reco in darkness, giving the temperature response.','Reichstein et al. (2005)'],
+['The daytime method adds which limitation to light-saturated uptake?',['Salinity','Vapour-pressure deficit','Ocean depth','Snow cover'],1,'High VPD suppresses afternoon photosynthesis in the light-response curve.','Lasslop et al. (2010)'],
+['The Kok effect describes what?',['Respiration rising in light','Leaf respiration inhibited in light','GPP at night','Storage below the sensor'],1,'Light inhibition makes daytime Reco lower than a night extrapolation.','Heskel et al. (2013); Keenan et al. (2019)'],
+['Across FLUXNET, annual nighttime-method GPP ran about how far high?',['0.7%','7%','47%','70%'],1,'Keenan et al. estimated about 7% annual overestimation.','Keenan et al. (2019)'],
+['Why filter calm nights by u*?',['Turbulence damages sensors','Stored and drained CO₂ understates Reco','GPP rises at low u*','Temperature falls'],1,'Stable stratification and drainage hide respired CO₂ from the sensor.','Papale et al. (2006); Aubinet (2008)'],
+['Median daytime–nighttime annual GPP difference in Lasslop et al. was what?',['2 g C m⁻² yr⁻¹','47 g C m⁻² yr⁻¹','500 g C m⁻² yr⁻¹','5 kg C m⁻² yr⁻¹'],1,'Systematic method spread dwarfed random error near 2.','Lasslop et al. (2010)'],
+['FLUXNET2015 contains how many sites and site-years?',['52 sites, 212 site-years','212 sites, 1,532 site-years','500 sites, 500 site-years','38 sites, 61 site-years'],1,'Pastorello et al. harmonised 212 sites and 1,532 site-years.','Pastorello et al. (2020)'],
+['Benthic aquatic eddy covariance measures covariance of vertical water velocity with what?',['Dissolved oxygen','Leaf area','Rainfall','Sediment grain size'],0,'Oxygen flux above the seabed gives net benthic exchange.','Berg et al. (2003, 2022)']
+];
+let i=0,score=0,answered=false;
+const $=id=>document.getElementById(id);
+function show(){answered=false;const q=Q[i];
+ $('progress').textContent='Question '+(i+1)+' of '+Q.length+' · Score '+score;
+ $('q').textContent=q[0];$('feedback').textContent='';$('next').style.display='none';
+ $('opts').innerHTML=q[1].map((o,j)=>'<button data-j="'+j+'">'+o+'</button>').join('');
+ document.querySelectorAll('#opts button').forEach(b=>b.addEventListener('click',()=>{
+  if(answered)return;answered=true;const j=+b.dataset.j;
+  document.querySelectorAll('#opts button').forEach((x,k)=>x.classList.add(k===q[2]?'correct':k===j?'wrong':'x'));
+  if(j===q[2])score++;
+  $('feedback').textContent=(j===q[2]?'Correct. ':'Answer: '+q[1][q[2]]+'. ')+q[3]+' Source: '+q[4]+'.';
+  $('score').textContent='Score '+score+' / '+Q.length;
+  $('next').textContent=i===Q.length-1?'See final score':'Next question';$('next').style.display='block';
+ }));}
+$('next').addEventListener('click',()=>{if(i<Q.length-1){i++;show();}
+ else{$('q').textContent='Final score: '+score+' / '+Q.length;$('opts').innerHTML='';
+ $('feedback').textContent='Return to the simulator and move the Kok and u* sliders to see both biases live.';
+ $('next').style.display='none';$('progress').textContent='Complete';}});
+show();
+</script></body></html>
