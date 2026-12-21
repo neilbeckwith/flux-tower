@@ -1,43 +1,159 @@
 <!doctype html>
 <html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Flux Tower Quiz</title><meta name="description" content="Ten-question quiz on eddy covariance, GPP partitioning, the Kok effect and u-star filtering.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; base-uri 'self'">
-<style>body{margin:0;font-family:Georgia,serif;background:#f4ecd9;color:#17352e}main{max-width:760px;margin:auto;padding:24px 18px}
-.card{background:#fffaf0;border:1px solid #d8c9a3;border-radius:16px;padding:20px}button{font:inherit;display:block;width:100%;text-align:left;min-height:48px;margin:10px 0;padding:12px;border:1px solid #17635a;border-radius:10px;background:#fff;cursor:pointer}
-button.correct{background:#dcebd8}button.wrong{background:#f3d5c8}.meta{font-family:ui-monospace,monospace;color:#5c6b62}a{color:#2e6f9e}</style></head>
-<body><main><p><a href="index.html">← Back to Flux Tower</a></p><h1>Flux Tower Quiz</h1>
-<p class="meta" id="progress"></p><div class="card"><h2 id="q"></h2><div id="opts"></div><p id="feedback" aria-live="polite"></p>
-<button id="next" style="display:none">Next question</button></div><p id="score"></p></main>
+<title>Flux Tower Quiz</title><meta name="description" content="Ten-question quiz on eddy covariance, gross primary production partitioning, the Kok effect and friction-velocity filtering.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; connect-src 'self' https://quiz-gateway.neil-hm-beckwith.workers.dev https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; base-uri 'self'; form-action 'self'">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Georgia,serif;background:#f4ecd9;color:#17352e}
+main{max-width:760px;margin:auto;padding:24px 18px}.card{background:#fffaf0;border:1px solid #d8c9a3;border-radius:16px;padding:20px}
+button{font:inherit;display:block;width:100%;text-align:left;min-height:52px;margin:10px 0;padding:12px;border:1px solid #17635a;border-radius:10px;background:#fff;cursor:pointer;color:#17352e}
+button:disabled{cursor:default;opacity:.75}button.correct{background:#dcebd8}button.wrong{background:#f3d5c8}
+.primary{background:#17635a;color:#fff;text-align:center;font-weight:700}.meta{font-family:ui-monospace,monospace;color:#5c6b62}
+a{color:#2e6f9e}.turnstile-slot{min-height:65px;margin:18px 0}.score-form{margin-top:22px;padding-top:18px;border-top:1px solid #d8c9a3}
+label{display:block;margin:14px 0}input[type=text]{font:inherit;width:100%;padding:12px;border:1px solid #8aa79d;border-radius:10px;background:#fff}
+.consent{display:flex;gap:10px;align-items:flex-start}.consent input{width:22px;height:22px;flex:0 0 auto}
+.error{color:#8b2e1f;font-weight:700}.build{font-size:.85rem;color:#5c6b62}
+@media(max-width:480px){main{padding:18px 12px}.card{padding:16px}h1{font-size:1.8rem}}
+</style>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script></head>
+<body><main>
+<p><a href="index.html">← Back to Flux Tower</a></p>
+<h1>Flux Tower Quiz</h1>
+<p>Ten questions cover eddy covariance, gross primary production partitioning, the Kok effect, and friction-velocity filtering. Questions arrive one at a time from the shared quiz gateway, grading uses server session state, and the first pick locks.</p>
+<p class="meta" id="progress">Human check first</p>
+<div class="card">
+  <section id="intro">
+    <h2>Start the quiz</h2>
+    <p>Cloudflare Turnstile runs the human check. The gateway stores a hashed session record during play. Score submission stays optional, asks for an optional display name, and stores score plus display name after consent. Email stays outside the form. Display names appear publicly only after review. Deletion requests go through the contact route on the Flux Tower site.</p>
+    <div class="turnstile-slot" id="startTurnstile"></div>
+    <button class="primary" id="startBtn" type="button" disabled>Start quiz</button>
+    <p id="startStatus" role="status" aria-live="polite">Running the human check…</p>
+  </section>
+  <section id="quiz" hidden>
+    <p class="meta" id="topic"></p><h2 id="q"></h2><div id="opts"></div>
+    <p id="feedback" aria-live="polite"></p>
+    <button class="primary" id="next" type="button" hidden>Next question</button>
+  </section>
+  <section id="results" hidden>
+    <h2 id="final"></h2>
+    <p>Return to the simulator and move the Kok and friction-velocity sliders to see both biases live.</p>
+    <form class="score-form" id="scoreForm">
+      <h3>Submit your score</h3>
+      <p>Optional. Score comes from server session state. A fresh Turnstile check protects the form.</p>
+      <label>Display name (optional)<input type="text" id="displayName" maxlength="40" autocomplete="nickname"></label>
+      <label class="consent"><input type="checkbox" id="consent"><span>I consent to storage of my score and display name. Display names appear publicly only after review.</span></label>
+      <div class="turnstile-slot" id="submitTurnstile"></div>
+      <button class="primary" id="submitBtn" type="submit" disabled>Submit score</button>
+      <p id="submitStatus" role="status" aria-live="polite"></p>
+    </form>
+    <button id="again" type="button">Play again</button>
+  </section>
+</div>
+<p id="score"></p><p class="build">Flux Tower Quiz build 2026-12-20.1</p>
+</main>
 <script>
-const Q=[
-['What does an eddy-covariance tower measure directly?',['GPP alone','Net ecosystem exchange','Leaf respiration','Soil respiration'],1,'NEE is the measured net flux; GPP and Reco come from partitioning models.','Pastorello et al. (2020)'],
-['With NEE = Reco − GPP, negative NEE means what?',['Net CO₂ release','Net CO₂ uptake','Zero respiration','Instrument failure'],1,'Uptake exceeds release, so the signed sum falls below zero.','Reichstein et al. (2005)'],
-['The nighttime method fits which relationship?',['Reco against temperature at night','GPP against leaf area','NEE against wind direction','Reco against soil carbon'],0,'Night NEE equals Reco in darkness, giving the temperature response.','Reichstein et al. (2005)'],
-['The daytime method adds which limitation to light-saturated uptake?',['Salinity','Vapour-pressure deficit','Ocean depth','Snow cover'],1,'High VPD suppresses afternoon photosynthesis in the light-response curve.','Lasslop et al. (2010)'],
-['The Kok effect describes what?',['Respiration rising in light','Leaf respiration inhibited in light','GPP at night','Storage below the sensor'],1,'Light inhibition makes daytime Reco lower than a night extrapolation.','Heskel et al. (2013); Keenan et al. (2019)'],
-['Across FLUXNET, annual nighttime-method GPP ran about how far high?',['0.7%','7%','47%','70%'],1,'Keenan et al. estimated about 7% annual overestimation.','Keenan et al. (2019)'],
-['Why filter calm nights by u*?',['Turbulence damages sensors','Stored and drained CO₂ understates Reco','GPP rises at low u*','Temperature falls'],1,'Stable stratification and drainage hide respired CO₂ from the sensor.','Papale et al. (2006); Aubinet (2008)'],
-['Median daytime–nighttime annual GPP difference in Lasslop et al. was what?',['2 g C m⁻² yr⁻¹','47 g C m⁻² yr⁻¹','500 g C m⁻² yr⁻¹','5 kg C m⁻² yr⁻¹'],1,'Systematic method spread dwarfed random error near 2.','Lasslop et al. (2010)'],
-['FLUXNET2015 contains how many sites and site-years?',['52 sites, 212 site-years','212 sites, 1,532 site-years','500 sites, 500 site-years','38 sites, 61 site-years'],1,'Pastorello et al. harmonised 212 sites and 1,532 site-years.','Pastorello et al. (2020)'],
-['Benthic aquatic eddy covariance measures covariance of vertical water velocity with what?',['Dissolved oxygen','Leaf area','Rainfall','Sediment grain size'],0,'Oxygen flux above the seabed gives net benthic exchange.','Berg et al. (2003, 2022)']
-];
-let i=0,score=0,answered=false;
+"use strict";
+const GATEWAY="https://quiz-gateway.neil-hm-beckwith.workers.dev";
+const SITEKEY="0x4AAAAAAG51sYSUW2Xxl8p5";
+const APP="flux_tower";
 const $=id=>document.getElementById(id);
-function show(){answered=false;const q=Q[i];
- $('progress').textContent='Question '+(i+1)+' of '+Q.length+' · Score '+score;
- $('q').textContent=q[0];$('feedback').textContent='';$('next').style.display='none';
- $('opts').innerHTML=q[1].map((o,j)=>'<button data-j="'+j+'">'+o+'</button>').join('');
- document.querySelectorAll('#opts button').forEach(b=>b.addEventListener('click',()=>{
-  if(answered)return;answered=true;const j=+b.dataset.j;
-  document.querySelectorAll('#opts button').forEach((x,k)=>x.classList.add(k===q[2]?'correct':k===j?'wrong':'x'));
-  if(j===q[2])score++;
-  $('feedback').textContent=(j===q[2]?'Correct. ':'Answer: '+q[1][q[2]]+'. ')+q[3]+' Source: '+q[4]+'.';
-  $('score').textContent='Score '+score+' / '+Q.length;
-  $('next').textContent=i===Q.length-1?'See final score':'Next question';$('next').style.display='block';
- }));}
-$('next').addEventListener('click',()=>{if(i<Q.length-1){i++;show();}
- else{$('q').textContent='Final score: '+score+' / '+Q.length;$('opts').innerHTML='';
- $('feedback').textContent='Return to the simulator and move the Kok and u* sliders to see both biases live.';
- $('next').style.display='none';$('progress').textContent='Complete';}});
-show();
+const state={sessionToken:null,question:null,nextQuestion:null,score:0,total:10,busy:false,complete:false,idempotencyKey:null};
+const tokens={start:null,submit:null}, widgets={start:null,submit:null};
+function setStatus(id,text,error){const el=$(id);el.textContent=text;el.className=error?"error":"";}
+function refreshButtons(){
+ $("startBtn").disabled=!tokens.start||state.busy;
+ $("submitBtn").disabled=!tokens.submit||state.busy;
+}
+function renderWidgets(){
+ if(!window.turnstile)return false;
+ if(widgets.start===null)widgets.start=turnstile.render("#startTurnstile",{sitekey:SITEKEY,action:APP+"_start",
+  callback:t=>{tokens.start=t;setStatus("startStatus","Human check passed. Ready when you are.");refreshButtons();},
+  "expired-callback":()=>{tokens.start=null;setStatus("startStatus","The human check expired. It is running again.");refreshButtons();},
+  "error-callback":()=>{tokens.start=null;setStatus("startStatus","The human check could not load. Check your connection and reload.",true);refreshButtons();}});
+ if(widgets.submit===null)widgets.submit=turnstile.render("#submitTurnstile",{sitekey:SITEKEY,action:APP+"_score_submit",
+  callback:t=>{tokens.submit=t;refreshButtons();},
+  "expired-callback":()=>{tokens.submit=null;refreshButtons();},
+  "error-callback":()=>{tokens.submit=null;setStatus("submitStatus","The human check could not load. Check your connection and reload.",true);refreshButtons();}});
+ return true;
+}
+function resetWidget(which){tokens[which]=null;if(window.turnstile&&widgets[which]!==null)turnstile.reset(widgets[which]);refreshButtons();}
+async function api(path,payload){
+ const headers={"Content-Type":"application/json"};
+ if(state.sessionToken)headers.Authorization="Bearer "+state.sessionToken;
+ const res=await fetch(GATEWAY+path,{method:"POST",headers,body:JSON.stringify(payload)});
+ let data={};try{data=await res.json();}catch(e){}
+ if(!res.ok)throw new Error(data.message||("Quiz gateway returned "+res.status+"."));
+ return data;
+}
+function renderQuestion(question){
+ state.question=question;state.nextQuestion=null;
+ $("intro").hidden=true;$("results").hidden=true;$("quiz").hidden=false;
+ $("progress").textContent="Question "+(question.index+1)+" of "+question.total+" · Score "+state.score;
+ $("topic").textContent=question.topic||"";$("q").textContent=question.q;
+ $("feedback").textContent="";$("next").hidden=true;$("opts").innerHTML="";
+ question.options.forEach((text,index)=>{
+  const button=document.createElement("button");button.type="button";button.textContent=text;
+  button.addEventListener("click",()=>answer(index,button));$("opts").appendChild(button);
+ });
+ $("score").textContent="Score "+state.score+" / "+state.total;
+}
+async function startQuiz(){
+ if(!tokens.start||state.busy)return;
+ state.busy=true;refreshButtons();setStatus("startStatus","Starting…");
+ try{
+  const data=await api("/api/quiz/start",{app:APP,turnstileToken:tokens.start});
+  state.sessionToken=data.sessionToken;state.score=data.score;state.total=data.total;state.complete=false;
+  state.idempotencyKey=(crypto.randomUUID?crypto.randomUUID().replaceAll("-",""):Math.random().toString(36).slice(2)+Date.now().toString(36));
+  renderQuestion(data.question);
+ }catch(err){setStatus("startStatus",err.message,true);}
+ finally{state.busy=false;resetWidget("start");refreshButtons();}
+}
+async function answer(optionIndex,button){
+ if(state.busy||!state.question)return;
+ state.busy=true;
+ document.querySelectorAll("#opts button").forEach(b=>b.disabled=true);
+ try{
+  const data=await api("/api/quiz/answer",{questionIndex:state.question.index,optionIndex});
+  state.score=data.score;state.complete=data.complete;state.nextQuestion=data.nextQuestion;
+  document.querySelectorAll("#opts button").forEach((b,index)=>{
+   if(index===data.correctOptionIndex)b.classList.add("correct");
+   else if(index===optionIndex)b.classList.add("wrong");
+  });
+  $("feedback").textContent=(data.correct?"Correct. ":"Answer: "+data.correctText+". ")+data.explain+" Source: "+data.source+".";
+  $("progress").textContent="Question "+(state.question.index+1)+" of "+state.total+" · Score "+state.score;
+  $("score").textContent="Score "+state.score+" / "+state.total;
+  $("next").textContent=data.complete?"See final score":"Next question";$("next").hidden=false;
+ }catch(err){
+  $("feedback").textContent=err.message;$("feedback").className="error";
+  document.querySelectorAll("#opts button").forEach(b=>b.disabled=false);
+ }finally{state.busy=false;}
+}
+function showResults(){
+ $("quiz").hidden=true;$("results").hidden=false;$("progress").textContent="Complete";
+ $("final").textContent="Final score: "+state.score+" / "+state.total;
+ resetWidget("submit");
+}
+async function submitScore(event){
+ event.preventDefault();
+ if(!tokens.submit||state.busy)return;
+ if(!$("consent").checked){setStatus("submitStatus","Tick the consent box to store your score, or skip submitting.",true);return;}
+ state.busy=true;refreshButtons();setStatus("submitStatus","Submitting…");
+ try{
+  const data=await api("/api/quiz/submit-score",{displayName:$("displayName").value,consent:true,
+   idempotencyKey:state.idempotencyKey,turnstileToken:tokens.submit});
+  const r=data.receipt;
+  setStatus("submitStatus","Score submitted: "+r.score+"/"+r.total+(r.displayName?", "+r.displayName:"")+".");
+  $("submitBtn").disabled=true;
+ }catch(err){setStatus("submitStatus",err.message,true);}
+ finally{state.busy=false;resetWidget("submit");refreshButtons();}
+}
+$("startBtn").addEventListener("click",startQuiz);
+$("next").addEventListener("click",()=>{if(state.complete)showResults();else if(state.nextQuestion)renderQuestion(state.nextQuestion);});
+$("scoreForm").addEventListener("submit",submitScore);
+$("again").addEventListener("click",()=>{
+ state.sessionToken=null;state.score=0;state.complete=false;
+ $("results").hidden=true;$("intro").hidden=false;$("progress").textContent="Human check first";
+ $("score").textContent="";setStatus("startStatus","Running the human check…");resetWidget("start");
+});
+let tries=0;const timer=setInterval(()=>{tries++;if(renderWidgets()||tries>50){clearInterval(timer);
+ if(!window.turnstile)setStatus("startStatus","The human check could not load. Check your connection and reload.",true);}},200);
 </script></body></html>

@@ -19,9 +19,12 @@ const srcBlock = html.split('const SOURCES=')[1].split('];')[0];
 check('24 sources tabulated', (srcBlock.match(/^\['/gm) || []).length === 24);
 check('DOI links rendered', html.includes("https://doi.org/"));
 check('FLUXNET cited', html.includes('Pastorello et al. (2020)'));
-check('quiz has 10 questions', (quiz.match(/^\['/gm) || []).length === 10);
+check('quiz gateway client', quiz.includes('quiz-gateway.neil-hm-beckwith.workers.dev') && quiz.includes('challenges.cloudflare.com/turnstile'));
+check('quiz bank server-side', !quiz.includes('const Q=') && !quiz.includes('Pastorello et al. (2020)'));
+check('quiz score form consent', quiz.includes('id="scoreForm"') && quiz.includes('id="consent"'));
+check('quiz build marker', quiz.includes('Flux Tower Quiz build 2026-12-20.1'));
 check('README live site line', readme.includes('**Live site:** [neilbeckwith.github.io/flux-tower]'));
-check('build marker present', html.includes('Build 2026-12-18.1'));
+check('build marker present', html.includes('Build 2026-12-18.2'));
 check('error banner present', html.includes('id="error"'));
 check('legend unit and range', html.includes('range −30 to 15') && html.includes('µmol CO₂ m⁻² s⁻¹'));
 
