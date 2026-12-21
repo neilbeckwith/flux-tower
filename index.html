@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flux Tower — Eddy Covariance GPP Partitioning Simulator</title>
+<meta name="description" content="Interactive eddy-covariance flux-tower simulator: daytime and nighttime GPP partitioning, Kok effect, u-star filtering and uncertainty, with tabulated FLUXNET sources.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'self'; form-action 'self'">
+<style>
+:root{--ink:#17352e;--paper:#f4ecd9;--card:#fffaf0;--teal:#17635a;--brass:#b07d2b;--rust:#b4502e;--sky:#2e6f9e;--muted:#5c6b62;--line:#d8c9a3}
+*{box-sizing:border-box}body{margin:0;font-family:Georgia,'Times New Roman',serif;background:linear-gradient(180deg,#dce8d8,#f4ecd9 340px);color:var(--ink)}
+header{max-width:1120px;margin:auto;padding:28px 18px 8px}h1{font-size:clamp(2rem,6vw,3.6rem);margin:.1em 0;line-height:1.02}
+.sub{font-size:1.08rem;max-width:820px;line-height:1.5}.build{font-family:ui-monospace,monospace;color:var(--brass);font-size:.85rem}
+nav{max-width:1120px;margin:14px auto 0;padding:0 18px;display:flex;gap:8px;flex-wrap:wrap}
+nav button,.btn{font:inherit;min-height:44px;padding:9px 16px;border:1px solid var(--teal);border-radius:999px;background:transparent;color:var(--ink);cursor:pointer}
+nav button[aria-selected=true]{background:var(--teal);color:#fff}.btn{background:var(--card)}
+main{max-width:1120px;margin:auto;padding:18px}section{display:none}section.active{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0;box-shadow:0 8px 24px rgba(23,53,46,.08)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.stat{border-top:4px solid var(--brass);padding-top:8px}.stat b{font-size:1.65rem;display:block}.stat span{color:var(--muted)}
+label{display:block;font-weight:bold;margin-top:12px}label output{float:right;font-family:ui-monospace,monospace;color:var(--teal)}
+input[type=range]{width:100%;min-height:36px;accent-color:var(--teal)}select{min-height:44px;font:inherit;width:100%;padding:8px;border-radius:8px}
+.hint{color:var(--muted);font-size:.92rem;line-height:1.4}canvas{width:100%;height:auto;background:#fbf6e8;border:1px solid var(--line);border-radius:12px;touch-action:manipulation}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-family:ui-monospace,monospace;font-size:.85rem;margin:8px 0}
+.sw{display:inline-block;width:22px;height:5px;vertical-align:middle;margin-right:5px}
+table{border-collapse:collapse;width:100%;font-size:.94rem}th,td{border-bottom:1px solid var(--line);padding:9px;text-align:left;vertical-align:top}
+.scroll{overflow-x:auto}details{margin:10px 0}summary{cursor:pointer;font-weight:bold;min-height:32px}
+#error{display:none;background:#7c2415;color:#fff;padding:14px 18px;font-family:ui-monospace,monospace}
+a{color:var(--sky)}footer{max-width:1120px;margin:auto;padding:10px 18px 36px;color:var(--muted)}
+.run{font-family:ui-monospace,monospace;background:#e7ddc2;border-radius:10px;padding:10px 12px}
+@media(max-width:560px){main,header,nav{padding-left:12px;padding-right:12px}.card{padding:14px}th,td{padding:7px}}
+</style>
+</head>
+<body>
+<div id="error" role="alert"></div>
+<script>window.__build='2026-12-18.2';window.addEventListener('error',function(e){var d=document.getElementById('error');d.style.display='block';d.textContent='Build '+window.__build+' error: '+e.message;});</script>
+<header>
+<p class="build">Build 2026-12-18.2 · <a href="quiz.html?v=2026-12-20.1">Take the quiz</a> · Cloudflare Turnstile human check at quiz start</p>
+<h1>Flux Tower</h1>
+<p class="sub">An eddy-covariance simulator with a known synthetic truth. The tower measures net ecosystem exchange, NEE = Reco − GPP, in µmol CO₂ m⁻² s⁻¹. Positive NEE means net CO₂ release to the atmosphere; negative NEE means net uptake. Daytime and nighttime partitioning then infer GPP and Reco from that one net signal (Reichstein et al., 2005; Lasslop et al., 2010; Pastorello et al., 2020).</p>
+<p class="hint">Illustrative teaching model with sourced equations and parameters. Site work requires empirical calibration, quality control, gap-filling and site-specific field study.</p>
+</header>
+<nav aria-label="Sections">
+<button data-tab="sim" aria-selected="true">Simulator</button><button data-tab="methods" aria-selected="false">Methods</button>
+<button data-tab="uncertainty" aria-selected="false">Uncertainty</button><button data-tab="ocean" aria-selected="false">Ocean relation</button>
+<button data-tab="sources" aria-selected="false">Sources</button>
+</nav>
+<main>
+<section id="sim" class="active">
+<div class="card"><p class="run" id="runBanner"></p>
+<label for="preset">Ecosystem preset</label>
+<select id="preset">
+<option value="temperate">Temperate forest, growing season</option>
+<option value="harvard">Harvard Forest spring, strong apparent Kok effect</option>
+<option value="boreal">Boreal forest, Hyytiälä-like</option>
+<option value="grass">Grassland, dry afternoon</option>
+<option value="mediterranean">Mediterranean woodland, high VPD</option>
+</select>
+<p class="hint" id="presetNote"></p>
+<canvas id="chart" width="1000" height="520" aria-label="Diel flux chart. Press or tap to probe a half hour."></canvas>
+<div class="legend" aria-label="Legend, flux in micromoles carbon dioxide per square metre per second, range minus 30 to 15">
+<span><i class="sw" style="background:#17352e"></i>NEE observed</span>
+<span><i class="sw" style="background:#17635a"></i>GPP truth</span>
+<span><i class="sw" style="background:#b4502e"></i>GPP nighttime method</span>
+<span><i class="sw" style="background:#2e6f9e"></i>GPP daytime method</span>
+<span>Unit µmol CO₂ m⁻² s⁻¹ · range −30 to 15 · GPP plotted downward as uptake</span></div>
+<p id="probe" class="run">Press the chart to probe a half hour.</p>
+<div class="grid" id="stats"></div>
+<p class="hint" id="liveVerdict"></p>
+</div>
+<div class="card"><h2>Controls</h2><div class="grid" id="controls"></div>
+<p><button class="btn" id="reset">Reset to preset</button></p></div>
+</section>
+
+<section id="methods"><div class="card"><h2>Two partitioning models, kept separate</h2>
+<p class="run" data-run></p>
+<h3>Nighttime method, Reichstein et al. (2005)</h3>
+<p>Night NEE equals Reco while GPP equals zero in darkness. A Lloyd and Taylor (1994) temperature response fitted to retained night data extrapolates Reco into daylight, and GPP follows as Reco − NEE. Marginal distribution sampling fills gaps from similar radiation, temperature and vapour-pressure deficit conditions (Reichstein et al., 2005; Wutzler et al., 2018).</p>
+<h3>Daytime method, Lasslop et al. (2010)</h3>
+<p>A rectangular-hyperbolic light-response curve plus Lloyd–Taylor Reco fits daytime NEE directly. Vapour-pressure deficit above a threshold reduces light-saturated uptake, keeping afternoon stomatal limitation inside the photosynthesis term (Lasslop et al., 2010). This simulator grid-searches α, β and R<sub>ref</sub> against the synthetic daytime observations.</p>
+<h3>Kok effect</h3>
+<p>Leaf respiration falls in light, with leaf-level inhibition reported across a wide range (Heskel et al., 2013). Isotope eddy fluxes at Harvard Forest found lower daytime ecosystem respiration and a large early-season partitioning bias (Wehr et al., 2016). Across FLUXNET, apparent growing-season inhibition averaged about 14–20%, with annual nighttime-method GPP about 7% high (Keenan et al., 2019). Temperature hysteresis and footprint change also contribute to the apparent signal (Wohlfahrt &amp; Galvagno, 2017).</p>
+<h3>u* filtering</h3>
+<p>Calm stable nights store and drain respired CO₂, so measured night flux rises with friction velocity u* toward a plateau (Aubinet, 2008; Papale et al., 2006). FLUXNET processing carries an ensemble of thresholds and both partitioning products, with spread treated as structural uncertainty (Pastorello et al., 2020). Change-point thresholds excluded 61% of night data on average across 38 sites in Barr et al. (2013).</p>
+<details><summary>Equations used here</summary>
+<p>Reco(T) = R<sub>ref</sub> · exp[E<sub>0</sub>(1/(283.15 − 227.13) − 1/(T<sub>K</sub> − 227.13))], after Lloyd and Taylor (1994). GPP = αβ·PAR/(α·PAR + β), with β reduced by vapour-pressure deficit after Lasslop et al. (2010). Synthetic truth applies the Kok slider to daytime Reco; each partitioning method then works from observed NEE alone.</p></details>
+</div></section>
+
+<section id="uncertainty"><div class="card"><h2>Uncertainty budget</h2><p class="run" data-run></p>
+<p id="uncLive"></p>
+<div class="scroll"><table><thead><tr><th>Source</th><th>Evidence</th><th>Direction</th></tr></thead><tbody>
+<tr><td>Partitioning structure</td><td>Median absolute daytime–nighttime annual GPP difference 47 g C m⁻² yr⁻¹, against random error near 2 (Lasslop et al., 2010)</td><td>Systematic, sign varies by site and season</td></tr>
+<tr><td>Method ensemble</td><td>Most of 23 methods within 10% for GPP and Reco; artificial gaps added 6–7% variability (Desai et al., 2008)</td><td>Tails exceed the typical spread</td></tr>
+<tr><td>u* threshold</td><td>Largest processing uncertainty in factorial analysis (Papale et al., 2006)</td><td>Low threshold understates Reco; high threshold discards data</td></tr>
+<tr><td>Kok effect</td><td>Annual nighttime GPP about 7% high across FLUXNET sites (Keenan et al., 2019)</td><td>Nighttime method high by day; daytime method low by night</td></tr>
+<tr><td>Energy closure, storage, advection, footprint</td><td>Site-specific terms in FLUXNET2015 processing (Pastorello et al., 2020)</td><td>Often 10–30% energy imbalance; CO₂ correction remains contested</td></tr>
+</tbody></table></div>
+<p>FLUXNET2015 spans 212 sites and 1,532 site-years, with variable names encoding method and threshold choices, such as GPP_NT_VUT_REF and GPP_DT_VUT_REF (Pastorello et al., 2020). Independent constraints include carbonyl sulfide (Kohonen et al., 2022), solar-induced fluorescence (Kira et al., 2021), isotopes and neural-network partitioning (Tramontana et al., 2020).</p>
+</div></section>
+
+<section id="ocean"><div class="card"><h2>Ocean and aquatic eddy covariance</h2><p class="run" data-run></p>
+<h3>Ship and platform air–sea flux</h3>
+<p>Atmospheric eddy covariance over water measures air–sea CO₂ flux directly and constrains gas-transfer velocity in F = k·α·ΔpCO₂ (Miller et al., 2010). In the Southern Ocean, transfer velocity tracked friction velocity closely across a wide wind range (Landwehr et al., 2018). Here u* drives transfer, a physical role distinct from night-data filtering over land.</p>
+<h3>Benthic aquatic eddy covariance</h3>
+<p>An acoustic Doppler velocimeter and oxygen sensor above the seabed measure covariance of vertical water velocity and dissolved oxygen (Berg et al., 2003). Footprints commonly span 10–100 m² at roughly 15-minute resolution, and the diel oxygen cycle partitions into benthic production and respiration with an oxygen-to-carbon stoichiometry assumption (Berg et al., 2022).</p>
+<h3>Bridge systems</h3>
+<p>Coastal wetland towers pair terrestrial partitioning with tidal storage and lateral export terms. Net ecosystem carbon balance there includes water-column and tidal transport alongside tower NEE (Berg et al., 2022; Pastorello et al., 2020).</p>
+</div></section>
+
+<section id="sources"><div class="card"><h2>Sources, tabulated</h2>
+<p>Every source below states the claim, method or parameter it supports in this app. References follow APA 7th edition style, with DOI links where a DOI exists.</p>
+<div class="scroll"><table><thead><tr><th>Source</th><th>Supports here</th><th>Summary, method and key assumption</th></tr></thead>
+<tbody id="sourceRows"></tbody></table></div></div></section>
+</main>
+<footer>Static educational app. No accounts, forms, cookies, analytics or external scripts. Literature values stay separate from simulator outputs, and live text follows the current run.</footer>
+
+<script>
+/*MODEL-START*/
+const PRESETS={
+ temperate:{label:'Temperate forest, growing season',note:'Representative growing-season day. Apparent Kok inhibition near the FLUXNET growing-season mean of Keenan et al. (2019).',p:{rref:3.2,e0:280,alpha:.055,beta:26,par:1650,tmean:19,tamp:6,vpd:14,kok:16,ustar:.25,calm:45,days:180}},
+ harvard:{label:'Harvard Forest spring',note:'Strong apparent inhibition case after Wehr et al. (2016), an early-season site result.',p:{rref:2.6,e0:300,alpha:.05,beta:22,par:1450,tmean:15,tamp:6,vpd:9,kok:32,ustar:.25,calm:45,days:120}},
+ boreal:{label:'Boreal forest, Hyytiälä-like',note:'Cool, light-limited day; soil respiration dilutes the Kok signal, after Kohonen et al. (2022).',p:{rref:1.7,e0:320,alpha:.04,beta:15,par:1150,tmean:13,tamp:5,vpd:7,kok:8,ustar:.3,calm:40,days:150}},
+ grass:{label:'Grassland, dry afternoon',note:'High afternoon vapour-pressure deficit suppresses light-saturated uptake, after Lasslop et al. (2010).',p:{rref:2.4,e0:260,alpha:.06,beta:24,par:1850,tmean:23,tamp:8,vpd:24,kok:14,ustar:.22,calm:50,days:170}},
+ mediterranean:{label:'Mediterranean woodland',note:'Warm, dry, high-VPD regime with strong calm-night filtering pressure (Desai et al., 2008; Barr et al., 2013).',p:{rref:2.1,e0:240,alpha:.045,beta:18,par:1950,tmean:26,tamp:7,vpd:32,kok:12,ustar:.3,calm:55,days:200}}
+};
+const CONTROLS=[
+ ['rref','Reference respiration Rref',.5,7,.1,'µmol CO₂ m⁻² s⁻¹ at 10 °C. Scales Reco at every temperature.'],
+ ['e0','Temperature sensitivity E0',120,450,5,'K. Steeper values raise warm-afternoon Reco extrapolation.'],
+ ['alpha','Initial light slope α',.01,.12,.005,'µmol CO₂ per µmol photons. Controls low-light GPP.'],
+ ['beta','Light-saturated uptake β',5,45,1,'µmol CO₂ m⁻² s⁻¹ before VPD limitation.'],
+ ['par','Peak PAR',400,2200,25,'µmol photons m⁻² s⁻¹ at solar noon.'],
+ ['tmean','Mean air temperature',-5,35,.5,'°C across the synthetic day.'],
+ ['tamp','Temperature amplitude',0,12,.5,'°C from daily mean to afternoon peak.'],
+ ['vpd','Afternoon VPD',2,40,1,'hPa. Values above 10 hPa reduce β in truth and daytime fit.'],
+ ['kok','Apparent Kok inhibition',0,50,1,'% of daytime Reco inhibited at full light in synthetic truth.'],
+ ['ustar','u* threshold',0,.7,.01,'m s⁻¹. Night data below this value leave the nighttime fit.'],
+ ['calm','Calm-night flux loss',0,80,1,'% maximum under-measurement at zero u* in synthetic observations.'],
+ ['days','Season length for scaling',30,365,5,'days. Scales this representative day to a season total.']
+];
+function lt(T,e0){return Math.exp(e0*(1/(283.15-227.13)-1/(T+273.15-227.13)));}
+function betaEff(p,vpd){return p.beta*Math.exp(-.045*Math.max(0,vpd-10));}
+function simulate(p){
+ const rows=[];
+ for(let i=0;i<48;i++){const h=i/2;
+  const par=p.par*Math.pow(Math.max(0,Math.sin(Math.PI*(h-6)/12)),1.2);
+  const T=p.tmean+p.tamp*Math.sin(Math.PI*(h-9)/12);
+  const vpd=Math.max(2,p.vpd*Math.max(0,Math.sin(Math.PI*(h-8)/13)));
+  const gpp=p.alpha*betaEff(p,vpd)*par/(p.alpha*par+betaEff(p,vpd)||1);
+  const recoBase=p.rref*lt(T,p.e0);
+  const reco=recoBase*(1-(p.kok/100)*(par/(par+100)));
+  const nee=reco-gpp;
+  const ustar=.16+.34*Math.max(0,Math.sin(Math.PI*(h-6)/12))+.13*Math.abs(Math.sin(i*2.39));
+  let obs=nee;
+  if(par<5)obs=reco*(1-(p.calm/100)*Math.max(0,1-ustar/.3));
+  rows.push({h,par,T,vpd,gpp,reco,nee,obs,ustar});
+ }
+ const night=rows.filter(r=>r.par<5), kept=night.filter(r=>r.ustar>=p.ustar);
+ const ratios=kept.map(r=>r.obs/lt(r.T,p.e0)).sort((a,b)=>a-b);
+ const rrefNT=ratios.length?ratios[Math.floor(ratios.length/2)]:p.rref;
+ rows.forEach(r=>{r.recoNT=rrefNT*lt(r.T,p.e0);r.gppNT=r.recoNT-r.obs;});
+ let best=null;
+ for(let a=.015;a<=.105;a+=.005)for(let b=6;b<=42;b+=2)for(let rr=.6;rr<=6.4;rr+=.2){
+  let sse=0;const q={...p,beta:b};
+  for(const r of rows){if(r.par<20)continue;const be=betaEff(q,r.vpd);
+   const pred=rr*lt(r.T,p.e0)-a*be*r.par/(a*r.par+be);sse+=(pred-r.obs)**2;}
+  if(!best||sse<best.sse)best={sse,alpha:a,beta:b,rref:rr};
+ }
+ rows.forEach(r=>{const be=betaEff({...p,beta:best.beta},r.vpd);
+  r.gppDT=best.alpha*be*r.par/(best.alpha*r.par+be);r.recoDT=best.rref*lt(r.T,p.e0);});
+ const conv=1800*12e-6,total=k=>rows.reduce((s,r)=>s+r[k],0)*conv;
+ const out={rows,kept:kept.length,night:night.length,rrefNT,fit:best,
+  gpp:total('gpp'),reco:total('reco'),nee:total('nee'),
+  gppNT:total('gppNT'),recoNT:total('recoNT'),gppDT:total('gppDT'),recoDT:total('recoDT')};
+ out.biasNT=100*(out.gppNT-out.gpp)/out.gpp;out.biasDT=100*(out.gppDT-out.gpp)/out.gpp;
+ return out;
+}
+/*MODEL-END*/
+const SOURCES=[
+['Baldocchi (2003)','10.1046/j.1365-2486.2003.00629.x','Random error, calm-night bias, annual NEE bound','Review of eddy-covariance strengths and limits; ideal-site annual NEE error below ±50 g C m⁻² yr⁻¹.'],
+['Lloyd & Taylor (1994)','10.2307/2389824','Reco temperature equation','Temperature response with T0 = −46.02 °C, used by both partitioning methods.'],
+['Reichstein et al. (2005)','10.1111/j.1365-2486.2005.001002.x','Nighttime method, MDS gap-filling','Short-term temperature sensitivity for night-to-day extrapolation.'],
+['Papale et al. (2006)','10.5194/bg-3-571-2006','u* uncertainty, standard processing','Moving-point threshold test; u* correction carried the largest uncertainty.'],
+['Aubinet (2008)','10.1890/06-1336.1','Calm-night physics','Intermittent turbulence and drainage advection; stationarity criteria alongside u*.'],
+['Desai et al. (2008)','10.1016/j.agrformet.2007.11.012','Method ensemble uncertainty','Twenty-three methods; most within 10%, gaps added 6–7% variability.'],
+['Lasslop et al. (2010)','10.1111/j.1365-2486.2009.02041.x','Daytime method, VPD limitation','Light-response partitioning; median method difference 47 g C m⁻² yr⁻¹.'],
+['Aubinet et al. (2010)','10.1016/j.agrformet.2010.01.016','Night budget closure','Direct advection measurements across three forests; closure stayed unreliable.'],
+['Barr et al. (2013)','10.1016/j.agrformet.2012.11.023','Change-point u* threshold','Thirty-eight sites; 61% of night data excluded on average.'],
+['Heskel et al. (2013)','10.1890/ES13-00120.1','Leaf Kok effect range','Foliar respiration inhibition in light reported at 25–100%.'],
+['Wehr et al. (2016)','10.1038/nature17966','Harvard Forest preset, isotope test','Daytime ecosystem respiration below nighttime expectation, early season.'],
+['Wohlfahrt & Galvagno (2017)','10.1016/j.agrformet.2017.02.012','Temperature hysteresis caveat','Air and soil temperature phase lag biases single-source Reco models.'],
+['Wutzler et al. (2018)','10.5194/bg-15-5015-2018','REddyProc implementation','u* scenarios, MDS, both methods, uncertainty propagation in R.'],
+['Keenan et al. (2019)','10.1038/s41559-019-0809-2','Kok slider default, annual bias','Apparent inhibition 14–20% growing season; annual nighttime GPP about 7% high.'],
+['Pastorello et al. (2020)','10.1038/s41597-020-0534-3','FLUXNET2015, ONEFlux, product names','212 sites, 1,532 site-years, threshold ensembles and both products.'],
+['Tramontana et al. (2020)','10.1111/gcb.15203','Neural-network constraint','Hybrid ANN partitioning across 36 sites, GPP R² above 0.94 against standard methods.'],
+['Kohonen et al. (2022)','10.5194/bg-19-4067-2022','COS constraint, boreal preset','COS-GPP 7–23% above CO₂-GPP depending on leaf relative uptake.'],
+['NASA Earthdata, FLUXNET','https://www.earthdata.nasa.gov/data/projects/fluxnet','Network scale','More than 500 tower sites measuring CO₂, water and energy exchange.'],
+['Berg et al. (2003)','10.3354/meps261075','Aquatic eddy covariance origin','Underwater eddy correlation of oxygen flux above sediment.'],
+['Berg et al. (2022)','10.1146/annurev-marine-042121-012329','Benthic footprint and stoichiometry','Review: 10–100 m² footprints, dynamic benthic oxygen exchange.'],
+['Miller et al. (2010)','10.1029/2009JD012193','Ship air–sea eddy covariance','Direct piston-velocity measurement with motion correction.'],
+['Landwehr et al. (2018)','10.5194/acp-18-4297-2018','Ocean u* as transfer driver','Southern Ocean transfer velocity linear in friction velocity.'],
+['Kira et al. (2021)','10.1029/2020GL091247','Fluorescence constraint','SIF-constrained partitioning beat conventional methods in synthetic tests.'],
+['ONEFlux pipeline','https://github.com/fluxnet/ONEFlux','Processing chain','Open pipeline: threshold tests, gap-filling, partitioning, uncertainty.']
+];
+let params={...PRESETS.temperate.p},result=null,probeIdx=24;
+const $=id=>document.getElementById(id);
+function fmt(x,d=2){return Number(x).toFixed(d);}
+function buildControls(){
+ $('controls').innerHTML=CONTROLS.map(c=>`<div><label for="c-${c[0]}">${c[1]} <output id="o-${c[0]}"></output></label>
+ <input id="c-${c[0]}" type="range" min="${c[2]}" max="${c[3]}" step="${c[4]}" value="${params[c[0]]}">
+ <div class="hint">${c[5]}</div></div>`).join('');
+ CONTROLS.forEach(c=>$('c-'+c[0]).addEventListener('input',e=>{params[c[0]]=parseFloat(e.target.value);render();}));
+}
+function draw(){
+ const cv=$('chart'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height,L=70,R=20,T=25,B=55;
+ ctx.clearRect(0,0,W,H);ctx.font='20px ui-monospace,monospace';ctx.fillStyle='#17352e';
+ const x=h=>L+(W-L-R)*h/24,y=v=>T+(H-T-B)*(15-v)/45;
+ ctx.strokeStyle='#d8c9a3';ctx.lineWidth=1;
+ for(let v=-30;v<=15;v+=15){ctx.beginPath();ctx.moveTo(L,y(v));ctx.lineTo(W-R,y(v));ctx.stroke();ctx.fillText(String(v),18,y(v)+6);}
+ for(let h=0;h<=24;h+=6){ctx.fillText(String(h).padStart(2,'0')+':00',x(h)-24,H-18);}
+ ctx.strokeStyle='#17352e';ctx.beginPath();ctx.moveTo(L,y(0));ctx.lineTo(W-R,y(0));ctx.stroke();
+ const line=(key,sign,color)=>{ctx.strokeStyle=color;ctx.lineWidth=3.5;ctx.beginPath();
+  result.rows.forEach((r,i)=>{const px=x(r.h),py=y(sign*r[key]);i?ctx.lineTo(px,py):ctx.moveTo(px,py);});ctx.stroke();};
+ line('obs',1,'#17352e');line('gpp',-1,'#17635a');line('gppNT',-1,'#b4502e');line('gppDT',-1,'#2e6f9e');
+ const r=result.rows[probeIdx];ctx.strokeStyle='#b07d2b';ctx.lineWidth=2;
+ ctx.beginPath();ctx.moveTo(x(r.h),T);ctx.lineTo(x(r.h),H-B);ctx.stroke();
+ ctx.fillStyle='#b07d2b';ctx.beginPath();ctx.arc(x(r.h),y(r.obs),7,0,7);ctx.fill();
+}
+function render(){
+ result=simulate(params);
+ CONTROLS.forEach(c=>{const el=$('c-'+c[0]);if(el)el.value=params[c[0]];
+  const o=$('o-'+c[0]);if(o)o.textContent=fmt(params[c[0]],c[4]<.1?3:c[4]<1?2:0);});
+ const preset=PRESETS[$('preset').value];
+ $('presetNote').textContent=preset.note;
+ const banner=`Current run: ${preset.label} · Kok ${params.kok}% · u* threshold ${fmt(params.ustar)} m s⁻¹ · VPD ${params.vpd} hPa · season ${params.days} days`;
+ $('runBanner').textContent=banner;document.querySelectorAll('[data-run]').forEach(e=>e.textContent=banner);
+ const season=v=>fmt(v*params.days,0);
+ $('stats').innerHTML=[
+  ['GPP truth',fmt(result.gpp)+' g C m⁻² d⁻¹',season(result.gpp)+' g C m⁻² per season'],
+  ['GPP nighttime',fmt(result.gppNT)+' g C m⁻² d⁻¹',fmt(result.biasNT,1)+'% against truth'],
+  ['GPP daytime',fmt(result.gppDT)+' g C m⁻² d⁻¹',fmt(result.biasDT,1)+'% against truth'],
+  ['NEE truth',fmt(result.nee)+' g C m⁻² d⁻¹',result.nee<0?'net uptake, negative sign':'net release, positive sign'],
+  ['Night data retained',result.kept+' of '+result.night,'half hours after u* filtering'],
+  ['Method spread',fmt(Math.abs(result.gppNT-result.gppDT)*params.days,0)+' g C m⁻²','nighttime–daytime season difference']
+ ].map(s=>`<div class="stat"><span>${s[0]}</span><b>${s[1]}</b><span>${s[2]}</span></div>`).join('');
+ $('liveVerdict').textContent=`At the current settings the nighttime method reads ${fmt(result.biasNT,1)}% against synthetic truth and the daytime method ${fmt(result.biasDT,1)}%. Moving the Kok, u* or calm-night sliders changes both values live.`;
+ $('uncLive').textContent=`Current run spread: nighttime GPP ${fmt(result.gppNT)} and daytime GPP ${fmt(result.gppDT)} g C m⁻² d⁻¹, a season difference of ${fmt(Math.abs(result.gppNT-result.gppDT)*params.days,0)} g C m⁻² over ${params.days} days. Literature values in the table stay fixed as published evidence.`;
+ const r=result.rows[probeIdx];
+ $('probe').textContent=`${String(Math.floor(r.h)).padStart(2,'0')}:${r.h%1?'30':'00'} · PAR ${fmt(r.par,0)} µmol photons m⁻² s⁻¹ · T ${fmt(r.T,1)} °C · VPD ${fmt(r.vpd,1)} hPa · u* ${fmt(r.ustar)} m s⁻¹ · NEE obs ${fmt(r.obs,1)} · GPP truth ${fmt(r.gpp,1)} · GPP NT ${fmt(r.gppNT,1)} · GPP DT ${fmt(r.gppDT,1)} µmol CO₂ m⁻² s⁻¹`;
+ draw();
+}
+$('preset').addEventListener('change',e=>{params={...PRESETS[e.target.value].p};render();});
+$('reset').addEventListener('click',()=>{params={...PRESETS[$('preset').value].p};render();});
+$('chart').addEventListener('pointerdown',e=>{const rect=e.target.getBoundingClientRect();
+ probeIdx=Math.max(0,Math.min(47,Math.round(((e.clientX-rect.left)/rect.width*1000-70)/910*48)));render();});
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{
+ document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b?'true':'false'));
+ document.querySelectorAll('main section').forEach(s=>s.classList.toggle('active',s.id===b.dataset.tab));}));
+$('sourceRows').innerHTML=SOURCES.map(s=>{const href=s[1].startsWith('http')?s[1]:'https://doi.org/'+s[1];
+ return `<tr><td><a href="${href}" target="_blank" rel="noopener">${s[0]}</a><br><span class="hint">${s[1]}</span></td><td>${s[2]}</td><td>${s[3]}</td></tr>`;}).join('');
+buildControls();render();
+</script>
+</body>
+</html>
