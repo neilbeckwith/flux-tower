@@ -30,8 +30,19 @@ a{color:var(--sky)}footer{max-width:1120px;margin:auto;padding:10px 18px 36px;co
 .run{font-family:ui-monospace,monospace;background:#e7ddc2;border-radius:10px;padding:10px 12px}
 @media(max-width:560px){main,header,nav{padding-left:12px;padding-right:12px}.card{padding:14px}th,td{padding:7px}}
 </style>
+<style id="wcag-a11y">/* WCAG 2.2 AA shared fixes 2026-12-24: visible focus, skip link, 24px targets, reduced motion */
+:focus-visible{outline:3px solid #d97706!important;outline-offset:2px}
+.skip-link{position:absolute;left:-9999px;top:0;background:#111827;color:#fff;padding:.6rem 1rem;z-index:999;border-radius:0 0 8px 0}
+.skip-link:focus{left:0;color:#fff}
+button{min-height:24px;min-width:24px}
+input[type=checkbox],input[type=radio]{width:24px;height:24px;flex:none}
+input[type=range]{min-height:24px}
+.backlink{display:inline-block;padding:.35rem 0}
+a[href$="quiz.html"]{display:inline-block;padding:.3rem 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
 </head>
-<body>
+<body><a class="skip-link" href="#main">Skip to main content</a>
 <div id="error" role="alert"></div>
 <script>window.__build='2026-12-18.2';window.addEventListener('error',function(e){var d=document.getElementById('error');d.style.display='block';d.textContent='Build '+window.__build+' error: '+e.message;});</script>
 <header>
@@ -40,13 +51,13 @@ a{color:var(--sky)}footer{max-width:1120px;margin:auto;padding:10px 18px 36px;co
 <p class="sub">An eddy-covariance simulator with a known synthetic truth. The tower measures net ecosystem exchange, NEE = Reco − GPP, in µmol CO₂ m⁻² s⁻¹. Positive NEE means net CO₂ release to the atmosphere; negative NEE means net uptake. Daytime and nighttime partitioning then infer GPP and Reco from that one net signal (Reichstein et al., 2005; Lasslop et al., 2010; Pastorello et al., 2020).</p>
 <p class="hint">Illustrative teaching model with sourced equations and parameters. Site work requires empirical calibration, quality control, gap-filling and site-specific field study.</p>
 </header>
-<nav aria-label="Sections">
-<button data-tab="sim" aria-selected="true">Simulator</button><button data-tab="methods" aria-selected="false">Methods</button>
-<button data-tab="uncertainty" aria-selected="false">Uncertainty</button><button data-tab="ocean" aria-selected="false">Ocean relation</button>
-<button data-tab="sources" aria-selected="false">Sources</button>
+<nav aria-label="Sections" role="tablist">
+<button data-tab="sim" role="tab" id="tab-sim" aria-controls="sim" aria-selected="true">Simulator</button><button data-tab="methods" role="tab" id="tab-methods" aria-controls="methods" aria-selected="false">Methods</button>
+<button data-tab="uncertainty" role="tab" id="tab-uncertainty" aria-controls="uncertainty" aria-selected="false">Uncertainty</button><button data-tab="ocean" role="tab" id="tab-ocean" aria-controls="ocean" aria-selected="false">Ocean relation</button>
+<button data-tab="sources" role="tab" id="tab-sources" aria-controls="sources" aria-selected="false">Sources</button>
 </nav>
-<main>
-<section id="sim" class="active">
+<main id="main" tabindex="-1">
+<section id="sim" role="tabpanel" aria-labelledby="tab-sim" class="active">
 <div class="card"><p class="run" id="runBanner"></p>
 <label for="preset">Ecosystem preset</label>
 <select id="preset">
@@ -57,14 +68,14 @@ a{color:var(--sky)}footer{max-width:1120px;margin:auto;padding:10px 18px 36px;co
 <option value="mediterranean">Mediterranean woodland, high VPD</option>
 </select>
 <p class="hint" id="presetNote"></p>
-<canvas id="chart" width="1000" height="520" aria-label="Diel flux chart. Press or tap to probe a half hour."></canvas>
-<div class="legend" aria-label="Legend, flux in micromoles carbon dioxide per square metre per second, range minus 30 to 15">
+<canvas id="chart" width="1000" height="520" tabindex="0" role="img" aria-label="Diel flux chart. Press or tap to probe a half hour, or focus the chart and use the left and right arrow keys. Values for the probed half hour follow the chart as text.">Diel flux chart of net ecosystem exchange over 24 hours. The probed half hour values follow as text.</canvas>
+<div class="legend" role="img" aria-label="Legend, flux in micromoles carbon dioxide per square metre per second, range minus 30 to 15">
 <span><i class="sw" style="background:#17352e"></i>NEE observed</span>
 <span><i class="sw" style="background:#17635a"></i>GPP truth</span>
 <span><i class="sw" style="background:#b4502e"></i>GPP nighttime method</span>
 <span><i class="sw" style="background:#2e6f9e"></i>GPP daytime method</span>
 <span>Unit µmol CO₂ m⁻² s⁻¹ · range −30 to 15 · GPP plotted downward as uptake</span></div>
-<p id="probe" class="run">Press the chart to probe a half hour.</p>
+<p id="probe" class="run" role="status">Press the chart to probe a half hour.</p>
 <div class="grid" id="stats"></div>
 <p class="hint" id="liveVerdict"></p>
 </div>
@@ -72,7 +83,7 @@ a{color:var(--sky)}footer{max-width:1120px;margin:auto;padding:10px 18px 36px;co
 <p><button class="btn" id="reset">Reset to preset</button></p></div>
 </section>
 
-<section id="methods"><div class="card"><h2>Two partitioning models, kept separate</h2>
+<section id="methods" role="tabpanel" aria-labelledby="tab-methods"><div class="card"><h2>Two partitioning models, kept separate</h2>
 <p class="run" data-run></p>
 <h3>Nighttime method, Reichstein et al. (2005)</h3>
 <p>Night NEE equals Reco while GPP equals zero in darkness. A Lloyd and Taylor (1994) temperature response fitted to retained night data extrapolates Reco into daylight, and GPP follows as Reco − NEE. Marginal distribution sampling fills gaps from similar radiation, temperature and vapour-pressure deficit conditions (Reichstein et al., 2005; Wutzler et al., 2018).</p>
@@ -86,7 +97,7 @@ a{color:var(--sky)}footer{max-width:1120px;margin:auto;padding:10px 18px 36px;co
 <p>Reco(T) = R<sub>ref</sub> · exp[E<sub>0</sub>(1/(283.15 − 227.13) − 1/(T<sub>K</sub> − 227.13))], after Lloyd and Taylor (1994). GPP = αβ·PAR/(α·PAR + β), with β reduced by vapour-pressure deficit after Lasslop et al. (2010). Synthetic truth applies the Kok slider to daytime Reco; each partitioning method then works from observed NEE alone.</p></details>
 </div></section>
 
-<section id="uncertainty"><div class="card"><h2>Uncertainty budget</h2><p class="run" data-run></p>
+<section id="uncertainty" role="tabpanel" aria-labelledby="tab-uncertainty"><div class="card"><h2>Uncertainty budget</h2><p class="run" data-run></p>
 <p id="uncLive"></p>
 <div class="scroll"><table><thead><tr><th>Source</th><th>Evidence</th><th>Direction</th></tr></thead><tbody>
 <tr><td>Partitioning structure</td><td>Median absolute daytime–nighttime annual GPP difference 47 g C m⁻² yr⁻¹, against random error near 2 (Lasslop et al., 2010)</td><td>Systematic, sign varies by site and season</td></tr>
@@ -98,7 +109,7 @@ a{color:var(--sky)}footer{max-width:1120px;margin:auto;padding:10px 18px 36px;co
 <p>FLUXNET2015 spans 212 sites and 1,532 site-years, with variable names encoding method and threshold choices, such as GPP_NT_VUT_REF and GPP_DT_VUT_REF (Pastorello et al., 2020). Independent constraints include carbonyl sulfide (Kohonen et al., 2022), solar-induced fluorescence (Kira et al., 2021), isotopes and neural-network partitioning (Tramontana et al., 2020).</p>
 </div></section>
 
-<section id="ocean"><div class="card"><h2>Ocean and aquatic eddy covariance</h2><p class="run" data-run></p>
+<section id="ocean" role="tabpanel" aria-labelledby="tab-ocean"><div class="card"><h2>Ocean and aquatic eddy covariance</h2><p class="run" data-run></p>
 <h3>Ship and platform air–sea flux</h3>
 <p>Atmospheric eddy covariance over water measures air–sea CO₂ flux directly and constrains gas-transfer velocity in F = k·α·ΔpCO₂ (Miller et al., 2010). In the Southern Ocean, transfer velocity tracked friction velocity closely across a wide wind range (Landwehr et al., 2018). Here u* drives transfer, a physical role distinct from night-data filtering over land.</p>
 <h3>Benthic aquatic eddy covariance</h3>
@@ -107,7 +118,7 @@ a{color:var(--sky)}footer{max-width:1120px;margin:auto;padding:10px 18px 36px;co
 <p>Coastal wetland towers pair terrestrial partitioning with tidal storage and lateral export terms. Net ecosystem carbon balance there includes water-column and tidal transport alongside tower NEE (Berg et al., 2022; Pastorello et al., 2020).</p>
 </div></section>
 
-<section id="sources"><div class="card"><h2>Sources, tabulated</h2>
+<section id="sources" role="tabpanel" aria-labelledby="tab-sources"><div class="card"><h2>Sources, tabulated</h2>
 <p>Every source below states the claim, method or parameter it supports in this app. References follow APA 7th edition style, with DOI links where a DOI exists.</p>
 <div class="scroll"><table><thead><tr><th>Source</th><th>Supports here</th><th>Summary, method and key assumption</th></tr></thead>
 <tbody id="sourceRows"></tbody></table></div></div></section>
@@ -250,10 +261,12 @@ function render(){
 }
 $('preset').addEventListener('change',e=>{params={...PRESETS[e.target.value].p};render();});
 $('reset').addEventListener('click',()=>{params={...PRESETS[$('preset').value].p};render();});
+document.querySelectorAll('nav button[role=tab]').forEach((b,i,all)=>{b.tabIndex=b.getAttribute('aria-selected')==='true'?0:-1;b.addEventListener('keydown',e=>{let j=null;if(e.key==='ArrowRight')j=(i+1)%all.length;if(e.key==='ArrowLeft')j=(i-1+all.length)%all.length;if(e.key==='Home')j=0;if(e.key==='End')j=all.length-1;if(j!==null){e.preventDefault();all[j].focus();all[j].click();}});});
+$('chart').addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();probeIdx=Math.max(0,Math.min(47,probeIdx+(e.key==='ArrowRight'?1:-1)));render();}});
 $('chart').addEventListener('pointerdown',e=>{const rect=e.target.getBoundingClientRect();
  probeIdx=Math.max(0,Math.min(47,Math.round(((e.clientX-rect.left)/rect.width*1000-70)/910*48)));render();});
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{
- document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b?'true':'false'));
+ document.querySelectorAll('nav button').forEach(x=>{x.setAttribute('aria-selected',x===b?'true':'false');x.tabIndex=x===b?0:-1;});
  document.querySelectorAll('main section').forEach(s=>s.classList.toggle('active',s.id===b.dataset.tab));}));
 $('sourceRows').innerHTML=SOURCES.map(s=>{const href=s[1].startsWith('http')?s[1]:'https://doi.org/'+s[1];
  return `<tr><td><a href="${href}" target="_blank" rel="noopener">${s[0]}</a><br><span class="hint">${s[1]}</span></td><td>${s[2]}</td><td>${s[3]}</td></tr>`;}).join('');

@@ -14,8 +14,19 @@ label{display:block;margin:14px 0}input[type=text]{font:inherit;width:100%;paddi
 .error{color:#8b2e1f;font-weight:700}.build{font-size:.85rem;color:#5c6b62}
 @media(max-width:480px){main{padding:18px 12px}.card{padding:16px}h1{font-size:1.8rem}}
 </style>
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script></head>
-<body><main>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script><style id="wcag-a11y">/* WCAG 2.2 AA shared fixes 2026-12-24: visible focus, skip link, 24px targets, reduced motion */
+:focus-visible{outline:3px solid #d97706!important;outline-offset:2px}
+.skip-link{position:absolute;left:-9999px;top:0;background:#111827;color:#fff;padding:.6rem 1rem;z-index:999;border-radius:0 0 8px 0}
+.skip-link:focus{left:0;color:#fff}
+button{min-height:24px;min-width:24px}
+input[type=checkbox],input[type=radio]{width:24px;height:24px;flex:none}
+input[type=range]{min-height:24px}
+.backlink{display:inline-block;padding:.35rem 0}
+a[href$="quiz.html"]{display:inline-block;padding:.3rem 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body><a class="skip-link" href="#main">Skip to main content</a><main id="main" tabindex="-1">
 <p><a href="index.html">← Back to Flux Tower</a></p>
 <h1>Flux Tower Quiz</h1>
 <p>Ten questions cover eddy covariance, gross primary production partitioning, the Kok effect, and friction-velocity filtering. Questions arrive one at a time from the shared quiz gateway, grading uses server session state, and the first pick locks.</p>
