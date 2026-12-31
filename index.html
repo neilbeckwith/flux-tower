@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="en-CA">
 <head>
+<script>/* nb-theme pre-paint: white first visit */(function(){try{var t=localStorage.getItem("nb-theme");document.documentElement.dataset.theme=t==="dark"?"dark":"light";}catch(e){document.documentElement.dataset.theme="light";}})();</script>
+<meta name="color-scheme" content="light dark">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Flux Tower — Eddy Covariance GPP Partitioning Simulator</title>
@@ -41,12 +43,25 @@ input[type=range]{min-height:24px}
 a[href$="quiz.html"]{display:inline-block;padding:.3rem 0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 </style>
+<style id="nb-theme">/* nb-theme: white first visit, night mode by toggle (2026-12-31) */
+html[data-theme="light"]{color-scheme:light;--ink:#17352e;--paper:#ffffff;--card:#ffffff;--teal:#17635a;--brass:#8a5a00;--rust:#9c3d20;--sky:#1f5f8b;--muted:#4d5f55;--line:#b9c8b8}
+html[data-theme="dark"]{color-scheme:dark;--ink:#e8f2ec;--paper:#101d19;--card:#18271f;--teal:#6fc7a8;--brass:#e0aa4e;--rust:#ff9d7a;--sky:#7fc4e8;--muted:#b7c8bc;--line:#355044}
+body{background:var(--paper);color:var(--ink)}
+canvas{background:#ffffff}
+.run{background:#eef3ec;color:var(--ink)}
+html[data-theme="dark"] .run{background:#22362c}
+select{background:var(--card);color:var(--ink)}
+html[data-theme="dark"] nav button[aria-selected=true]{color:#07120e}
+.sw{border:1px solid var(--line)}
+.nb-theme-toggle{float:right;display:inline-flex;align-items:center;min-height:44px;width:auto;padding:9px 16px;border-radius:999px;border:1px solid var(--line,#b9c8b8);background:var(--card,var(--surface,#fff));color:var(--ink,#17352e);font:inherit;font-weight:700;cursor:pointer;text-align:center}.nb-theme-toggle:focus-visible{outline:3px solid #d97706;outline-offset:2px}
+</style>
 </head>
 <body><a class="skip-link" href="#main">Skip to main content</a>
 <div id="error" role="alert"></div>
 <script>window.__build='2026-12-18.2';window.addEventListener('error',function(e){var d=document.getElementById('error');d.style.display='block';d.textContent='Build '+window.__build+' error: '+e.message;});</script>
 <header>
-<p class="build">Build 2026-12-18.2 · <a href="field.html">Vector flux field</a> · <a href="quiz.html?v=2026-12-20.1">Take the quiz</a> · Cloudflare Turnstile human check at quiz start</p>
+<button type="button" class="nb-theme-toggle" data-nb-theme-toggle aria-pressed="false" aria-label="Night mode">Night mode</button>
+<p class="build">Build 2026-12-18.2 · <a href="quiz.html?v=2026-12-20.1">Take the quiz</a> · Cloudflare Turnstile human check at quiz start</p>
 <h1>Flux Tower</h1>
 <p class="sub">An eddy-covariance simulator with a known synthetic truth. The tower measures net ecosystem exchange, NEE = Reco − GPP, in µmol CO₂ m⁻² s⁻¹. Positive NEE means net CO₂ release to the atmosphere; negative NEE means net uptake. Daytime and nighttime partitioning then infer GPP and Reco from that one net signal (Reichstein et al., 2005; Lasslop et al., 2010; Pastorello et al., 2020).</p>
 <p class="hint">Illustrative teaching model with sourced equations and parameters. Site work requires empirical calibration, quality control, gap-filling and site-specific field study.</p>
@@ -272,5 +287,6 @@ $('sourceRows').innerHTML=SOURCES.map(s=>{const href=s[1].startsWith('http')?s[1
  return `<tr><td><a href="${href}" target="_blank" rel="noopener">${s[0]}</a><br><span class="hint">${s[1]}</span></td><td>${s[2]}</td><td>${s[3]}</td></tr>`;}).join('');
 buildControls();render();
 </script>
+<script>/* nb-theme toggle */(function(){var b=document.querySelector("[data-nb-theme-toggle]");if(!b)return;function sync(){b.setAttribute("aria-pressed",document.documentElement.dataset.theme==="dark"?"true":"false");}sync();b.addEventListener("click",function(){var next=document.documentElement.dataset.theme==="dark"?"light":"dark";document.documentElement.dataset.theme=next;try{localStorage.setItem("nb-theme",next);}catch(e){}sync();});})();</script>
 </body>
 </html>

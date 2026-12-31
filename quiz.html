@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en-CA"><head><script>/* nb-theme pre-paint: white first visit */(function(){try{var t=localStorage.getItem("nb-theme");document.documentElement.dataset.theme=t==="dark"?"dark":"light";}catch(e){document.documentElement.dataset.theme="light";}})();</script><meta name="color-scheme" content="light dark"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Flux Tower Quiz</title><meta name="description" content="Ten-question quiz on eddy covariance, gross primary production partitioning, the Kok effect and friction-velocity filtering.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; connect-src 'self' https://quiz-gateway.neil-hm-beckwith.workers.dev https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; base-uri 'self'; form-action 'self'">
 <style>
@@ -25,8 +25,26 @@ input[type=range]{min-height:24px}
 a[href$="quiz.html"]{display:inline-block;padding:.3rem 0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 </style>
+<style id="nb-theme">/* nb-theme: white first visit, night mode by toggle (2026-12-31) */
+html[data-theme="light"]{color-scheme:light;--ink:#17352e;--paper:#ffffff;--card:#ffffff;--teal:#17635a;--sky:#1f5f8b;--muted:#4d5f55;--line:#b9c8b8;--error:#8b2e1f}
+html[data-theme="dark"]{color-scheme:dark;--ink:#e8f2ec;--paper:#101d19;--card:#18271f;--teal:#6fc7a8;--sky:#7fc4e8;--muted:#b7c8bc;--line:#355044;--error:#ffab9a}
+body{background:var(--paper);color:var(--ink)}
+.card{background:var(--card);border-color:var(--line)}
+button{border-color:var(--teal);background:var(--card);color:var(--ink)}
+button.correct{background:#dcebd8;color:#17352e}
+button.wrong{background:#f3d5c8;color:#17352e}
+.primary{background:var(--teal);color:#ffffff}
+html[data-theme="dark"] .primary{color:#07120e}
+.meta,.build{color:var(--muted)}
+a{color:var(--sky)}
+.score-form{border-top-color:var(--line)}
+input[type=text]{border-color:var(--line);background:var(--card);color:var(--ink)}
+.error{color:var(--error)}
+.nb-theme-toggle{float:right;display:inline-flex;align-items:center;min-height:44px;width:auto;padding:9px 16px;border-radius:999px;border:1px solid var(--line,#b9c8b8);background:var(--card,var(--surface,#fff));color:var(--ink,#17352e);font:inherit;font-weight:700;cursor:pointer;text-align:center}.nb-theme-toggle:focus-visible{outline:3px solid #d97706;outline-offset:2px}
+</style>
 </head>
 <body><a class="skip-link" href="#main">Skip to main content</a><main id="main" tabindex="-1">
+<button type="button" class="nb-theme-toggle" data-nb-theme-toggle aria-pressed="false" aria-label="Night mode">Night mode</button>
 <p><a href="index.html">← Back to Flux Tower</a></p>
 <h1>Flux Tower Quiz</h1>
 <p>Ten questions cover eddy covariance, gross primary production partitioning, the Kok effect, and friction-velocity filtering. Questions arrive one at a time from the shared quiz gateway, grading uses server session state, and the first pick locks.</p>
@@ -167,4 +185,4 @@ $("again").addEventListener("click",()=>{
 });
 let tries=0;const timer=setInterval(()=>{tries++;if(renderWidgets()||tries>50){clearInterval(timer);
  if(!window.turnstile)setStatus("startStatus","The human check could not load. Check your connection and reload.",true);}},200);
-</script></body></html>
+</script><script>/* nb-theme toggle */(function(){var b=document.querySelector("[data-nb-theme-toggle]");if(!b)return;function sync(){b.setAttribute("aria-pressed",document.documentElement.dataset.theme==="dark"?"true":"false");}sync();b.addEventListener("click",function(){var next=document.documentElement.dataset.theme==="dark"?"light":"dark";document.documentElement.dataset.theme=next;try{localStorage.setItem("nb-theme",next);}catch(e){}sync();});})();</script></body></html>
