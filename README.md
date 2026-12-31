@@ -7,6 +7,7 @@ Interactive eddy-covariance flux-tower simulator with a known synthetic truth. T
 ## Contents
 
 - `index.html` — simulator, methods, uncertainty budget, ocean relation, and a tabulated source list with DOI links covering FLUXNET and ONEFlux (Pastorello et al., 2020), partitioning, the Kok effect, u* filtering, and aquatic eddy covariance.
+- `field.html` — vector flux field: turbulent eddies, footprint, canopy exchange and stability, with biological, physical and chemical layer toggles, live NEE (measured), GPP and Reco (model-inferred), energy-balance readouts in W m⁻², and labelled CH₄/N₂O soil terms.
 - `quiz.html` — 10-question companion quiz with explanations and sources. The shared Cloudflare Turnstile quiz gateway serves questions one at a time, grades from server session state, locks the first pick, and protects the optional score form with a fresh Turnstile check.
 - `test.mjs` — model, wording, source-count and script-parse tests. Run `node test.mjs`.
 

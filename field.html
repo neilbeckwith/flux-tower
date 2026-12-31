@@ -1,0 +1,674 @@
+<!doctype html>
+<html lang="en-CA" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flux Tower Vector Field: Canopy, Turbulence and Footprint</title>
+<meta name="description" content="Interactive vector flux field for an eddy-covariance tower: turbulent eddies, footprint, canopy CO2 and water exchange, stability, energy balance and labelled soil gas terms.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'self'; form-action 'self'">
+<style>
+:root{--bg:#ffffff;--surface:#ffffff;--surface2:#f2f7f1;--ink:#17352e;--muted:#52665b;--line:#cfe0d2;--canopy:#1d7a4f;--canopy2:#3f9e63;--sky:#1f6f9f;--soil:#8a5a33;--rust:#b4502e;--amber:#b07d2b;--violet:#6d4fa1;--shadow:0 8px 24px rgba(23,53,46,.08)}
+html[data-theme="dark"]{--bg:#0c1a20;--surface:#12262e;--surface2:#16303a;--ink:#e8f3ee;--muted:#aec6ba;--line:#2a4a52;--canopy:#4cc38a;--canopy2:#7bd8a4;--sky:#6fc3e7;--soil:#d9a066;--rust:#ff9a76;--amber:#e8bc6a;--violet:#c4a8ff;--shadow:0 8px 24px rgba(0,0,0,.35)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Georgia,'Times New Roman',serif;line-height:1.45}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.skip-link{position:absolute;left:-9999px;top:0;background:#111827;color:#fff;padding:.6rem 1rem;z-index:99}
+.skip-link:focus{left:0}
+.wrap{max-width:1120px;margin:auto;padding:18px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.build{font-family:ui-monospace,monospace;color:var(--amber);font-size:.85rem;margin:0}
+button,.btn{font:inherit;min-height:44px;padding:9px 16px;border:1px solid var(--canopy);border-radius:999px;background:var(--surface);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+button[aria-pressed="true"]{background:var(--canopy);color:#fff}
+h1{font-size:clamp(1.9rem,5.5vw,3.3rem);line-height:1.04;margin:.25em 0}
+.sub{max-width:860px;font-size:1.06rem}
+a{color:var(--sky)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0;box-shadow:var(--shadow)}
+.stage{position:relative}
+canvas{display:block;width:100%;height:520px;touch-action:none;cursor:grab;border:1px solid var(--line);border-radius:14px;background:#eef6fb}
+html[data-theme="dark"] canvas{background:#0a1c26}
+canvas:active{cursor:grabbing}
+.hint{color:var(--muted);font-size:.93rem}
+.legend{display:flex;gap:8px 16px;flex-wrap:wrap;font-family:ui-monospace,monospace;font-size:.84rem;margin:10px 0 2px}
+.sw{display:inline-block;width:22px;height:5px;vertical-align:middle;margin-right:6px;border-radius:3px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:middle;margin-right:6px}
+#popup{position:absolute;left:12px;bottom:12px;max-width:min(380px,calc(100% - 24px));background:var(--surface);color:var(--ink);border:1px solid var(--canopy);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow)}
+#popup h2{font-size:1.15rem;margin:.1em 0 .35em}
+#popup p{margin:.35em 0}
+#popupClose{float:right;min-height:36px;padding:4px 12px}
+.layers{display:flex;gap:10px;flex-wrap:wrap}
+.layers label{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:8px 14px;min-height:44px;cursor:pointer;background:var(--surface2)}
+.layers input{width:22px;height:22px;accent-color:var(--canopy)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:14px}
+label.slider{display:block;font-weight:bold;margin-top:6px}
+label.slider output{float:right;font-family:ui-monospace,monospace;color:var(--canopy);font-weight:normal}
+input[type=range]{width:100%;min-height:36px;accent-color:var(--canopy)}
+.stat{border-top:4px solid var(--canopy2);padding-top:8px}
+.stat.phys{border-top-color:var(--sky)} .stat.chem{border-top-color:var(--amber)}
+.stat span{color:var(--muted);font-size:.92rem}
+.stat b{display:block;font-size:1.45rem;line-height:1.2}
+.run{font-family:ui-monospace,monospace;background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.warn{border-left:5px solid var(--amber);padding:8px 12px;background:var(--surface2);border-radius:0 10px 10px 0}
+details{margin:10px 0;border:1px solid var(--line);border-radius:12px;padding:6px 14px;background:var(--surface)}
+summary{cursor:pointer;font-weight:bold;min-height:44px;display:flex;align-items:center}
+details p,details li{max-width:920px}
+footer{max-width:1120px;margin:auto;padding:8px 18px 34px;color:var(--muted)}
+@media(max-width:640px){.wrap{padding:12px}canvas{height:430px}.card{padding:13px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to main content</a>
+<div id="error" role="alert" style="display:none;background:#7c2415;color:#fff;padding:14px 18px;font-family:ui-monospace,monospace"></div>
+<script>window.__build='2026-12-31.1';window.addEventListener('error',function(e){var d=document.getElementById('error');d.style.display='block';d.textContent='Build '+window.__build+' error: '+e.message;});try{var t=localStorage.getItem('flux-field-theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;}catch(_){}</script>
+
+<header class="wrap">
+<div class="topbar">
+<p class="build">Build 2026-12-31.1 · <a href="index.html">Simulator</a> · <a href="quiz.html">Take the quiz</a></p>
+<button id="themeToggle" type="button" aria-pressed="false">Night mode</button>
+</div>
+<h1>Flux Tower Vector Field</h1>
+<p class="sub">A wind-aligned slice through canopy, tower and atmosphere, with turbulent eddies carrying CO<sub>2</sub>, water vapour and heat between surface and sensor. The tower measures net ecosystem exchange (NEE); gross primary production (GPP) and ecosystem respiration (Reco) follow from flux partitioning models (Reichstein et al., 2005; Lasslop et al., 2010; Pastorello et al., 2020).</p>
+<p class="hint">For micrometeorology and ecosystem researchers, carbon accounting and land management. Drag to pan, pinch or scroll to zoom, tap the tower, canopy, soil, atmosphere or footprint, and double-tap to reset the view.</p>
+</header>
+
+<main class="wrap" id="main" tabindex="-1">
+<section class="card" aria-label="Vector flux field">
+<div class="stage">
+<canvas id="field" tabindex="0" role="img" aria-label="Animated vector field of turbulent eddies over a forest canopy with a flux tower. Arrow keys cycle the tower, canopy, soil, atmosphere and footprint, and Enter opens details. Live values follow the canvas as text.">Vector field of canopy and atmosphere exchange at a flux tower. Live values follow as text.</canvas>
+<div id="popup" hidden>
+<button id="popupClose" type="button" aria-label="Close details">Close</button>
+<h2 id="popupTitle"></h2>
+<div id="popupBody"></div>
+</div>
+</div>
+<div class="legend" aria-label="Legend with units">
+<span><i class="dot" style="background:#1d7a4f"></i>Photosynthesis uptake, CO<sub>2</sub> downward</span>
+<span><i class="dot" style="background:#b4502e"></i>Respiration, CO<sub>2</sub> upward</span>
+<span><i class="dot" style="background:#1f6f9f"></i>Transpiration and water vapour, upward</span>
+<span><i class="sw" style="background:#7a8a94"></i>Eddy rotation and mean wind, m s<sup>−1</sup></span>
+<span><i class="sw" style="background:#e08a2e"></i>Sensible heat, W m<sup>−2</sup></span>
+<span><i class="sw" style="background:#2e9ec4"></i>Latent heat, W m<sup>−2</sup></span>
+<span><i class="sw" style="background:#6d4fa1"></i>Advection and footprint source area</span>
+<span><i class="dot" style="background:#333333"></i>CO<sub>2</sub> flux NEE, µmol m<sup>−2</sup> s<sup>−1</sup></span>
+<span><i class="dot" style="background:#c94f8c"></i>CH<sub>4</sub>, nmol m<sup>−2</sup> s<sup>−1</sup>, labelled soil term</span>
+<span><i class="dot" style="background:#6d4fa1"></i>N<sub>2</sub>O, nmol m<sup>−2</sup> s<sup>−1</sup>, labelled soil term</span>
+</div>
+<p class="run" id="conditions" role="status"></p>
+<p class="warn" id="regimeNote"></p>
+<p>
+<button id="pauseBtn" type="button" aria-pressed="false">Pause motion</button>
+<button id="resetView" type="button">Reset view</button>
+</p>
+</section>
+
+<section class="card" aria-label="Layer toggles">
+<h2>Essential variables by layer</h2>
+<div class="layers">
+<label><input type="checkbox" id="layerBio" checked> Biological: photosynthesis uptake, ecosystem respiration, transpiration</label>
+<label><input type="checkbox" id="layerPhys" checked> Physical: turbulence, sensible and latent heat flux, advection, footprint</label>
+<label><input type="checkbox" id="layerChem" checked> Chemical: CO<sub>2</sub> flux NEE, water vapour, CH<sub>4</sub> and N<sub>2</sub>O where labelled</label>
+</div>
+</section>
+
+<section class="card" aria-label="Live readouts">
+<h2>Live readouts at the current conditions</h2>
+<p>Sign convention: positive NEE means net CO<sub>2</sub> release to the atmosphere, and negative NEE means net uptake by the ecosystem. GPP and Reco carry the label model-inferred because partitioning estimates each component from the measured net signal (Reichstein et al., 2005; Lasslop et al., 2010).</p>
+<div class="grid" id="readouts"></div>
+</section>
+
+<section class="card" aria-label="Controls">
+<h2>Conditions</h2>
+<div class="grid" id="controls"></div>
+<p><button id="resetConditions" type="button">Reset conditions</button></p>
+</section>
+
+<details>
+<summary>How to read the field</summary>
+<p>The slice aligns with the mean wind, so air travels left to right through the drawing while the compass inset carries the true wind direction and footprint orientation. Eddy size and vertical reach grow under unstable stratification, when surface heating drives buoyant thermals, and eddies flatten under stable stratification, when buoyancy suppresses vertical motion (Aubinet, 2008; Baldocchi, 2003).</p>
+<p>The shaded ground band marks the flux footprint, the upwind source area weighting the sensor signal, with a peak contribution distance and an 80% fetch computed live from stability and wind (Kljun et al., 2015). Stable, calm conditions stretch the footprint and raise storage and drainage advection terms, so the measured flux represents a wider and less well mixed source area.</p>
+<p>Particle vertical motion scales with the live flux magnitudes, and horizontal motion follows a logarithmic wind profile plus eddy swirl. Colour separates the biological, physical and chemical layers, and each layer toggle removes that family from the field and the readouts.</p>
+</details>
+
+<details>
+<summary>Methods and equations</summary>
+<p>Eddy covariance measures the covariance of vertical wind velocity with CO<sub>2</sub> and water vapour concentration fluctuations at the sensor, giving NEE and the latent heat flux directly over each averaging interval (Baldocchi, 2003; Pastorello et al., 2020). Friction velocity u* summarises turbulent momentum transfer and gates calm-night data quality through u* filtering (Papale et al., 2006; Aubinet, 2008).</p>
+<p>Here GPP follows a rectangular-hyperbolic light response with vapour-pressure-deficit and soil-moisture limitation after Lasslop et al. (2010), and Reco follows the Lloyd and Taylor (1994) temperature response with a soil-moisture factor. NEE equals Reco minus GPP, matching the simulator sign convention, while energy terms close as net radiation minus soil heat flux equals sensible plus latent heat flux.</p>
+<p>Footprint distances use a stability-scaled teaching form in the spirit of the Kljun et al. (2015) parameterisation, with measurement height above the displacement plane as the governing length scale. CH<sub>4</sub> and N<sub>2</sub>O rows are labelled illustrative soil terms driven by soil moisture and temperature; a standard CO<sub>2</sub> and H<sub>2</sub>O tower requires a dedicated trace-gas analyser for those gases.</p>
+<p>Illustrative teaching model with sourced equations. Site work requires empirical calibration, quality control, gap-filling, storage correction and site-specific field study (Pastorello et al., 2020).</p>
+</details>
+
+<details>
+<summary>Sources</summary>
+<ul>
+<li>Aubinet, M. (2008). Eddy covariance CO<sub>2</sub> flux measurements in nocturnal conditions: An analysis of the problem. <em>Ecological Applications, 18</em>(6), 1368–1378. https://doi.org/10.1890/06-1336.1</li>
+<li>Baldocchi, D. D. (2003). Assessing the eddy covariance technique for evaluating carbon dioxide exchange rates of ecosystems: Past, present and future. <em>Global Change Biology, 9</em>(4), 479–492. https://doi.org/10.1046/j.1365-2486.2003.00629.x</li>
+<li>Kljun, N., Calanca, P., Rotach, M. W., &amp; Schmid, H. P. (2015). A simple two-dimensional parameterisation for Flux Footprint Prediction (FFP). <em>Geoscientific Model Development, 8</em>(11), 3695–3713. https://doi.org/10.5194/gmd-8-3695-2015</li>
+<li>Lasslop, G., Reichstein, M., Papale, D., Richardson, A. D., Arneth, A., Barr, A., Stoy, P., &amp; Wohlfahrt, G. (2010). Separation of net ecosystem exchange into assimilation and respiration using a light response curve approach: Critical issues and global evaluation. <em>Global Change Biology, 16</em>(1), 187–208. https://doi.org/10.1111/j.1365-2486.2009.02041.x</li>
+<li>Lloyd, J., &amp; Taylor, J. A. (1994). On the temperature dependence of soil respiration. <em>Functional Ecology, 8</em>(3), 315–323. https://doi.org/10.2307/2389824</li>
+<li>Papale, D., Reichstein, M., Aubinet, M., Canfora, E., Bernhofer, C., Kutsch, W., Longdoz, B., Rambal, S., Valentini, R., Vesala, T., &amp; Yakir, D. (2006). Towards a standardized processing of Net Ecosystem Exchange measured with eddy covariance technique: Algorithms and uncertainty estimation. <em>Biogeosciences, 3</em>(4), 571–583. https://doi.org/10.5194/bg-3-571-2006</li>
+<li>Pastorello, G., Trotta, C., Canfora, E., Chu, H., Christianson, D., Cheah, Y.-W., et al. (2020). The FLUXNET2015 dataset and the ONEFlux processing pipeline for eddy covariance data. <em>Scientific Data, 7</em>, 225. https://doi.org/10.1038/s41597-020-0534-3</li>
+<li>Reichstein, M., Falge, E., Baldocchi, D., Papale, D., Aubinet, M., Berbigier, P., et al. (2005). On the separation of net ecosystem exchange into assimilation and respiration: Review and improved algorithm. <em>Global Change Biology, 11</em>(9), 1424–1439. https://doi.org/10.1111/j.1365-2486.2005.001002.x</li>
+</ul>
+</details>
+</main>
+
+<footer>AI training and text and data mining require prior written permission from Neil Beckwith.</footer>
+
+<script>
+'use strict';
+var $=function(id){return document.getElementById(id);};
+var clamp=function(v,a,b){return Math.max(a,Math.min(b,v));};
+var fmt=function(v,d){return Number(v).toFixed(d===undefined?1:d);};
+var DEFAULTS={wind:3,dir:270,stab:-0.5,soil:0.25,par:1400,temp:20,vpd:1.2};
+var state=Object.assign({},DEFAULTS);
+var layers={bio:true,phys:true,chem:true};
+var CONTROLS=[
+ ['wind','Wind speed at sensor',0.2,10,0.1,'m s⁻¹'],
+ ['dir','Wind direction, from',0,359,1,'°'],
+ ['stab','Stability z/L',-2,2,0.05,'dimensionless; negative unstable, positive stable'],
+ ['soil','Soil moisture',0.05,0.45,0.01,'m³ m⁻³'],
+ ['par','Light, PAR',0,2200,25,'µmol photons m⁻² s⁻¹'],
+ ['temp','Air temperature',-5,35,0.5,'°C'],
+ ['vpd','Vapour pressure deficit',0.1,4,0.1,'kPa']
+];
+var COMPASS=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+
+/*MODEL-START*/
+function compute(s){
+  var stab=s.stab;
+  var stabilityClass=stab<-0.1?'unstable':(stab>0.1?'stable':'near-neutral');
+  // Friction velocity: log profile over canopy (measurement height above displacement
+  // plane sets scale), stability correction strengthens mixing when unstable.
+  var phi=stab<0?Math.pow(1-16*stab,-0.12):Math.min(4,1+2.5*stab);
+  var ustar=clamp(0.4*s.wind/(3.4*phi),0.02,1.6);
+  var sigmaW=ustar*(stab<0?1.25+0.35*Math.min(2,-stab):Math.max(0.45,1.25-0.4*stab));
+  // GPP: rectangular hyperbola, VPD and soil-moisture limitation (Lasslop et al., 2010 form).
+  var soilF=clamp((s.soil-0.08)/0.22,0.12,1);
+  var vpdF=Math.exp(-0.35*Math.max(0,s.vpd-1));
+  var betaEff=26*soilF*vpdF, alpha=0.055;
+  var gpp=s.par>0?alpha*betaEff*s.par/(alpha*s.par+betaEff):0;
+  // Reco: Lloyd and Taylor (1994) temperature response, moisture factor with wet suppression.
+  var lt=Math.exp(280*(1/(283.15-227.13)-1/(s.temp+273.15-227.13)));
+  var recoF=clamp(s.soil/0.25,0.45,1.12)*(s.soil>0.38?1-(s.soil-0.38)*1.6:1);
+  var reco=3.2*lt*recoF;
+  var nee=reco-gpp;
+  // Energy balance: Rn from PAR, soil heat flux share, Bowen-ratio partition by moisture/VPD.
+  var rn=0.27*s.par-35;
+  var gSoil=rn>0?0.08*rn:-6;
+  var available=rn-gSoil;
+  var bowen=clamp(1.3*Math.exp(-5*(s.soil-0.08))*(0.6+0.4*s.vpd),0.08,3.5);
+  var le=available/(1+bowen), h=available-le;
+  var h2oMmol=le/44; // latent heat per mole of water vapour, kJ mol-1
+  var transpShare=clamp(0.45+0.35*soilF,0.3,0.85);
+  var transpMmH=Math.max(0,le*transpShare)/2.45e6*3600;
+  // Footprint: stability-scaled peak and 80% fetch (Kljun et al., 2015 teaching form).
+  var peak=clamp(60*Math.exp(0.65*stab)*Math.pow(3/(s.wind+1),0.2),12,420);
+  var fetch80=clamp(peak*(stab>0.1?6:4.5),60,2400);
+  // Storage and drainage advection diagnostics under calm stable conditions.
+  var calmStable=clamp(stab,0,2)*clamp(1-s.wind/4,0,1);
+  var storage=2.2*calmStable*(s.par<50?1:0.35);
+  var advection=1.8*calmStable;
+  // Labelled illustrative soil trace-gas terms.
+  var tempF=Math.pow(2,(s.temp-20)/10);
+  var ch4=(-1.5+60*Math.max(0,s.soil-0.32))*clamp(tempF,0.3,2.2);
+  var n2o=(0.05+2.2*Math.pow(clamp((s.soil-0.15)/0.3,0,1),2))*clamp(tempF,0.3,2.2);
+  return {stabilityClass:stabilityClass,ustar:ustar,sigmaW:sigmaW,gpp:gpp,reco:reco,nee:nee,
+    rn:rn,gSoil:gSoil,le:le,h:h,bowen:bowen,h2oMmol:h2oMmol,transpMmH:transpMmH,
+    peak:peak,fetch80:fetch80,storage:storage,advection:advection,ch4:ch4,n2o:n2o};
+}
+/*MODEL-END*/
+var M=compute(state);
+
+/* ---------- controls and readouts ---------- */
+function buildControls(){
+  $('controls').innerHTML=CONTROLS.map(function(c){
+    return '<div><label class="slider" for="c-'+c[0]+'">'+c[1]+' <output id="o-'+c[0]+'"></output></label>'+
+      '<input id="c-'+c[0]+'" type="range" min="'+c[2]+'" max="'+c[3]+'" step="'+c[4]+'" value="'+state[c[0]]+'">'+
+      '<div class="hint">'+c[5]+'</div></div>';
+  }).join('');
+  CONTROLS.forEach(function(c){
+    $('c-'+c[0]).addEventListener('input',function(e){state[c[0]]=parseFloat(e.target.value);refresh();});
+  });
+}
+function stat(cls,label,value,note){return '<div class="stat '+cls+'"><span>'+label+'</span><b>'+value+'</b><span>'+note+'</span></div>';}
+function refresh(){
+  M=compute(state);
+  CONTROLS.forEach(function(c){
+    var el=$('c-'+c[0]); if(el)el.value=state[c[0]];
+    var o=$('o-'+c[0]); if(o)o.textContent=fmt(state[c[0]],c[4]<0.1?2:(c[4]<1?1:0));
+  });
+  var dirName=COMPASS[Math.round(state.dir/22.5)%16];
+  $('conditions').textContent='Current conditions: wind '+fmt(state.wind)+' m s⁻¹ from '+fmt(state.dir,0)+'° ('+dirName+') · z/L '+fmt(state.stab,2)+' ('+M.stabilityClass+') · PAR '+fmt(state.par,0)+' µmol photons m⁻² s⁻¹ · '+fmt(state.temp)+' °C · VPD '+fmt(state.vpd)+' kPa · soil moisture '+fmt(state.soil,2)+' m³ m⁻³';
+  var note;
+  if(M.stabilityClass==='stable'&&M.ustar<0.25){
+    note='Calm stable regime: u* '+fmt(M.ustar,2)+' m s⁻¹, storage term '+fmt(M.storage,1)+' µmol CO₂ m⁻² s⁻¹ and drainage advection '+fmt(M.advection,1)+' µmol CO₂ m⁻² s⁻¹ raise u* filtering and budget-closure concerns (Aubinet, 2008; Papale et al., 2006).';
+  }else if(M.stabilityClass==='unstable'){
+    note='Unstable regime: buoyant thermals give σw '+fmt(M.sigmaW,2)+' m s⁻¹ and a compact footprint peaking '+fmt(M.peak,0)+' m upwind, so canopy air reaches the sensor quickly (Baldocchi, 2003; Kljun et al., 2015).';
+  }else if(M.stabilityClass==='stable'){
+    note='Stable regime: suppressed vertical mixing stretches the footprint to an 80% fetch of '+fmt(M.fetch80,0)+' m, widening the source area behind each flux average (Kljun et al., 2015).';
+  }else{
+    note='Near-neutral regime: shear-driven turbulence with u* '+fmt(M.ustar,2)+' m s⁻¹ mixes the canopy airspace, and the footprint peaks '+fmt(M.peak,0)+' m upwind (Baldocchi, 2003; Kljun et al., 2015).';
+  }
+  $('regimeNote').textContent=note;
+  var rows=[];
+  if(layers.chem)rows.push(stat('chem','NEE, measured net CO₂ flux',fmt(M.nee,1)+' µmol m⁻² s⁻¹',M.nee<0?'Negative: net uptake by the ecosystem':'Positive: net release to the atmosphere'));
+  if(layers.bio){
+    rows.push(stat('','GPP, model-inferred',fmt(M.gpp,1)+' µmol CO₂ m⁻² s⁻¹','Photosynthesis uptake from partitioning (Lasslop et al., 2010)'));
+    rows.push(stat('','Reco, model-inferred',fmt(M.reco,1)+' µmol CO₂ m⁻² s⁻¹','Ecosystem respiration from partitioning (Reichstein et al., 2005)'));
+    rows.push(stat('','Transpiration',fmt(M.transpMmH,2)+' mm h⁻¹','Canopy water loss share of latent heat flux'));
+  }
+  if(layers.phys){
+    rows.push(stat('phys','Latent heat flux LE',fmt(M.le,0)+' W m⁻²','Evaporation and transpiration energy'));
+    rows.push(stat('phys','Sensible heat flux H',fmt(M.h,0)+' W m⁻²','Direct heating of air, Bowen ratio '+fmt(M.bowen,2)));
+    rows.push(stat('phys','Net radiation Rn, soil heat G',fmt(M.rn,0)+' / '+fmt(M.gSoil,0)+' W m⁻²','Rn − G = H + LE at the current conditions'));
+    rows.push(stat('phys','Turbulence u*, σw',fmt(M.ustar,2)+' / '+fmt(M.sigmaW,2)+' m s⁻¹','Friction velocity and vertical velocity scale'));
+    rows.push(stat('phys','Footprint peak / 80% fetch',fmt(M.peak,0)+' / '+fmt(M.fetch80,0)+' m upwind','Source area from '+dirName+' (Kljun et al., 2015)'));
+    rows.push(stat('phys','Advection + storage diagnostic',fmt(M.advection+M.storage,1)+' µmol CO₂ m⁻² s⁻¹','Drainage and below-sensor storage terms'));
+  }
+  if(layers.chem){
+    rows.push(stat('chem','Water vapour flux',fmt(M.h2oMmol,1)+' mmol H₂O m⁻² s⁻¹','From latent heat flux at the current conditions'));
+    rows.push(stat('chem','CH₄, labelled soil term',fmt(M.ch4,1)+' nmol m⁻² s⁻¹',M.ch4<0?'Soil uptake at the current moisture':'Soil emission at the current moisture'));
+    rows.push(stat('chem','N₂O, labelled soil term',fmt(M.n2o,2)+' nmol m⁻² s⁻¹','Soil emission rising with moisture and temperature'));
+  }
+  $('readouts').innerHTML=rows.join('')||'<p class="hint">Select a layer to show its variables.</p>';
+  if(popupKey)showPopup(popupKey,true);
+}
+
+/* ---------- canvas field ---------- */
+var canvas=$('field'),ctx=canvas.getContext('2d');
+var W=1000,H=560,view={s:1,x:0,y:0};
+function homeView(){return{s:1,x:canvas.clientWidth<640?-118:0,y:0};}
+var WORLD={w:1000,h:560,ground:470,canopyTop:320,sensorX:720,sensorY:168};
+var TREES=[];
+(function(){var seed=7;var rnd=function(){seed=(seed*16807)%2147483647;return seed/2147483647;};
+  for(var x=36;x<965;x+=52){if(Math.abs(x-WORLD.sensorX)<34)continue;
+    TREES.push({x:x+rnd()*22,h:118+rnd()*52,r:34+rnd()*20,tone:rnd()});}
+})();
+var EDDIES=[];
+for(var i=0;i<8;i++)EDDIES.push({x:90+i*118,y:120+(i%3)*72,phase:i*1.7,dir:i%2?1:-1});
+var KINDS={
+  uptake:{layer:'bio',color:'#1d7a4f',r:3.4},
+  respire:{layer:'bio',color:'#b4502e',r:3.2},
+  transpire:{layer:'bio',color:'#1f6f9f',r:3.2},
+  thermal:{layer:'phys',color:'#e08a2e',r:3.6},
+  latent:{layer:'phys',color:'#2e9ec4',r:3.4},
+  advect:{layer:'phys',color:'#6d4fa1',r:3.2},
+  co2:{layer:'chem',color:'#333333',r:3.0},
+  h2o:{layer:'chem',color:'#7fc4de',r:3.0},
+  ch4:{layer:'chem',color:'#c94f8c',r:2.8},
+  n2o:{layer:'chem',color:'#6d4fa1',r:2.8}
+};
+var particles=[];
+function spawn(p){
+  var kinds=Object.keys(KINDS);
+  p.kind=kinds[Math.floor(Math.random()*kinds.length)];
+  p.life=0;p.maxLife=260+Math.random()*320;
+  if(p.kind==='uptake'){p.x=40+Math.random()*900;p.y=150+Math.random()*150;}
+  else if(p.kind==='respire'||p.kind==='ch4'||p.kind==='n2o'){p.x=30+Math.random()*920;p.y=WORLD.ground-6-Math.random()*36;}
+  else if(p.kind==='transpire'||p.kind==='latent'||p.kind==='thermal'){var t=TREES[Math.floor(Math.random()*TREES.length)];p.x=t.x+(Math.random()-0.5)*50;p.y=WORLD.ground-t.h+10;}
+  else if(p.kind==='advect'){p.x=Math.random()*160;p.y=420+Math.random()*42;}
+  else{p.x=Math.random()*1000;p.y=90+Math.random()*300;}
+  return p;
+}
+for(var j=0;j<195;j++){var p=spawn({});p.life=Math.random()*p.maxLife;particles.push(p);}
+
+function dark(){return document.documentElement.dataset.theme==='dark';}
+function eddyRadius(){return state.stab<0?58+34*Math.min(2,-state.stab):Math.max(30,58-16*state.stab);}
+function windProfile(y){ // log profile: weak inside canopy, rising with height
+  var z=clamp((WORLD.ground-y)/14,0.4,26);
+  return state.wind*clamp(Math.log(z+1)/Math.log(23),0.12,1.15);
+}
+function stepParticles(dt){
+  var R=eddyRadius();
+  particles.forEach(function(p){
+    p.life+=dt; if(p.life>p.maxLife||p.x>1030||p.y<36||p.y>545)spawn(p);
+    var vx=windProfile(p.y)*7*dt, vy=0;
+    // Eddy swirl: tangential velocity around each vortex, scaled by sigma-w.
+    for(var k=0;k<EDDIES.length;k++){var e=EDDIES[k];
+      var dx=p.x-e.x,dy=(p.y-e.y)*(state.stab>0.1?1.9:1);
+      var d2=dx*dx+dy*dy;
+      if(d2<R*R*2.4&&d2>60){var d=Math.sqrt(d2),fall=Math.exp(-d2/(R*R));
+        var sw=e.dir*M.sigmaW*26*fall*dt;
+        vx+=-dy/d*sw; vy+=dx/d*sw*(state.stab>0.1?0.45:1);}
+    }
+    var fluxScale={uptake:-M.gpp,respire:M.reco,transpire:Math.max(0,M.le)/22,thermal:M.h/16,
+      latent:Math.max(0,M.le)/20,advect:0,co2:M.nee,h2o:M.h2oMmol*1.4,
+      ch4:M.ch4*2.2,n2o:M.n2o*9}[p.kind]||0;
+    vy-=clamp(fluxScale,-26,26)*1.15*dt; // upward flux moves particles up the slice
+    if(p.kind==='advect')vx+= (6+26*M.advection)*dt;
+    if(p.kind==='uptake'&&p.y>WORLD.canopyTop+40)spawn(p);
+    p.x+=vx;p.y+=vy;
+  });
+  EDDIES.forEach(function(e){
+    e.x+=state.wind*3.2*dt; e.phase+=dt*(0.4+M.sigmaW);
+    if(e.x>1080){e.x=-70;e.y=105+Math.random()*190;}
+  });
+}
+function arrow(x,y,dx,dy,color,width){
+  ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=width||2;
+  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+dx,y+dy);ctx.stroke();
+  var a=Math.atan2(dy,dx);
+  ctx.beginPath();ctx.moveTo(x+dx,y+dy);
+  ctx.lineTo(x+dx-8*Math.cos(a-0.45),y+dy-8*Math.sin(a-0.45));
+  ctx.lineTo(x+dx-8*Math.cos(a+0.45),y+dy-8*Math.sin(a+0.45));
+  ctx.closePath();ctx.fill();
+}
+function label(text,x,y,color,align){
+  ctx.font='600 15px system-ui,sans-serif';ctx.textAlign=align||'left';
+  ctx.fillStyle=dark()?'rgba(10,28,38,.78)':'rgba(255,255,255,.82)';
+  var w=ctx.measureText(text).width;
+  var lx=align==='center'?x-w/2-6:(align==='right'?x-w-6:x-6);
+  ctx.beginPath();ctx.roundRect(lx,y-17,w+12,23,7);ctx.fill();
+  ctx.fillStyle=color;ctx.fillText(text,x,y);ctx.textAlign='left';
+}
+function fitBase(rect){return rect.width<640?rect.height/WORLD.h:Math.min(rect.width/WORLD.w,rect.height/WORLD.h);}
+function draw(){
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  var rect=canvas.getBoundingClientRect();
+  if(canvas.width!==Math.round(rect.width*dpr)||canvas.height!==Math.round(rect.height*dpr)){
+    canvas.width=Math.round(rect.width*dpr);canvas.height=Math.round(rect.height*dpr);
+  }
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  var cw=rect.width,ch=rect.height;
+  var base=fitBase(rect);
+  ctx.clearRect(0,0,cw,ch);
+  var bgGrad=ctx.createLinearGradient(0,0,0,ch);
+  if(dark()){bgGrad.addColorStop(0,'#0a2233');bgGrad.addColorStop(1,'#173a3a');}
+  else{bgGrad.addColorStop(0,state.par>80?'#dceffb':'#cfd9e6');bgGrad.addColorStop(1,'#f4faf2');}
+  ctx.fillStyle=bgGrad;ctx.fillRect(0,0,cw,ch);
+  ctx.save();
+  ctx.translate(view.x+(cw-WORLD.w*base*view.s)/2,view.y+(ch-WORLD.h*base*view.s)/2);
+  ctx.scale(base*view.s,base*view.s);
+  var ink=dark()?'#e8f3ee':'#17352e',muted=dark()?'#aec6ba':'#52665b';
+  // Atmosphere
+  var sky=ctx.createLinearGradient(0,0,0,WORLD.ground);
+  if(dark()){sky.addColorStop(0,'#0a2233');sky.addColorStop(1,'#173a3a');}
+  else{sky.addColorStop(0,state.par>80?'#dceffb':'#cfd9e6');sky.addColorStop(1,'#f4faf2');}
+  ctx.fillStyle=sky;ctx.fillRect(0,0,WORLD.w,WORLD.ground);
+  // Sun or moon from PAR
+  ctx.fillStyle=state.par>80?'#f2c14e':'#d8dee8';
+  ctx.beginPath();ctx.arc(88,72,state.par>80?26:19,0,7);ctx.fill();
+  // Boundary-layer top: high when unstable, shallow when stable
+  var blY=state.stab<0?118-26*Math.min(2,-state.stab):118+52*Math.min(2,state.stab);
+  ctx.strokeStyle=dark()?'rgba(111,195,231,.55)':'rgba(31,111,159,.45)';
+  ctx.setLineDash([9,7]);ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(0,blY);ctx.lineTo(WORLD.w,blY);ctx.stroke();ctx.setLineDash([]);
+  label('Atmosphere · boundary layer',170,blY+30,dark()?'#6fc3e7':'#1f6f9f');
+  // Soil
+  var soilDark=clamp(state.soil/0.45,0,1);
+  ctx.fillStyle=dark()?'rgb('+(52+30*soilDark)+','+(38+16*soilDark)+',26)':
+    'rgb('+(196-72*soilDark)+','+(158-58*soilDark)+','+(112-42*soilDark)+')';
+  ctx.fillRect(0,WORLD.ground,WORLD.w,WORLD.h-WORLD.ground);
+  ctx.strokeStyle=dark()?'rgba(217,160,102,.6)':'rgba(138,90,51,.55)';ctx.lineWidth=1.6;
+  TREES.forEach(function(t){
+    ctx.beginPath();ctx.moveTo(t.x,WORLD.ground+4);
+    ctx.quadraticCurveTo(t.x-14,WORLD.ground+34,t.x-24,WORLD.ground+58);
+    ctx.moveTo(t.x,WORLD.ground+4);
+    ctx.quadraticCurveTo(t.x+14,WORLD.ground+34,t.x+24,WORLD.ground+58);ctx.stroke();
+  });
+  label('Soil · moisture '+fmt(state.soil,2)+' m³ m⁻³',14,WORLD.h-14,dark()?'#d9a066':'#7a4a24');
+  // Footprint source area on the ground, upwind of the tower (left in wind-aligned slice)
+  if(layers.phys){
+    var fpW=clamp(150+210*Math.log10(Math.max(60,M.fetch80)/60),150,665);
+    var grad=ctx.createLinearGradient(WORLD.sensorX-fpW,0,WORLD.sensorX,0);
+    grad.addColorStop(0,'rgba(109,79,161,0)');
+    grad.addColorStop(1,dark()?'rgba(196,168,255,.5)':'rgba(109,79,161,.38)');
+    ctx.fillStyle=grad;
+    ctx.beginPath();ctx.ellipse(WORLD.sensorX-fpW/2,WORLD.ground+16,fpW/2,17,0,0,7);ctx.fill();
+    var peakX=WORLD.sensorX-clamp(fpW*(M.peak/Math.max(1,M.fetch80))*2.2,26,fpW-20);
+    ctx.fillStyle=dark()?'#c4a8ff':'#6d4fa1';
+    ctx.beginPath();ctx.arc(peakX,WORLD.ground+16,5,0,7);ctx.fill();
+    label('Footprint · peak '+fmt(M.peak,0)+' m · 80% fetch '+fmt(M.fetch80,0)+' m',
+      clamp(WORLD.sensorX-fpW/2,190,760),WORLD.ground+52,dark()?'#c4a8ff':'#6d4fa1','center');
+  }
+  // Canopy
+  TREES.forEach(function(t){
+    ctx.strokeStyle=dark()?'#8a6a4a':'#6d4a2f';ctx.lineWidth=5;
+    ctx.beginPath();ctx.moveTo(t.x,WORLD.ground);ctx.lineTo(t.x,WORLD.ground-t.h+26);ctx.stroke();
+    var greens=dark()?['#1e5c3d','#2a7a4f','#35935f']:['#2e7d4f','#3f9e63','#57b877'];
+    for(var c=0;c<3;c++){
+      ctx.fillStyle=greens[(c+(t.tone>0.5?1:0))%3];
+      ctx.globalAlpha=0.92;
+      ctx.beginPath();
+      ctx.ellipse(t.x+(c-1)*t.r*0.55,WORLD.ground-t.h+c*13,t.r*(1-c*0.16),t.r*0.72,0,0,7);
+      ctx.fill();
+    }
+    ctx.globalAlpha=1;
+  });
+  label('Canopy',120,WORLD.canopyTop-52,dark()?'#7bd8a4':'#1d7a4f');
+  // Mean wind profile arrows
+  if(layers.phys){
+    [150,215,285,360,425].forEach(function(y){
+      var len=18+windProfile(y)*9;
+      arrow(26,y,len,state.stab<-0.4?-5:(state.stab>0.4?2:0),dark()?'rgba(174,198,186,.75)':'rgba(82,102,91,.7)',2.4);
+    });
+    label('Wind '+fmt(state.wind)+' m s⁻¹',26,132,muted);
+  }
+  // Eddies
+  if(layers.phys){
+    var R=eddyRadius();
+    EDDIES.forEach(function(e){
+      ctx.strokeStyle=dark()?'rgba(174,198,186,.5)':'rgba(90,110,118,.45)';
+      ctx.lineWidth=2.2;
+      var flat=state.stab>0.1?0.42:0.82;
+      for(var a=0;a<3;a++){
+        var start=e.phase*e.dir+a*2.1;
+        ctx.beginPath();
+        ctx.ellipse(e.x,e.y,R,R*flat,0,start,start+1.55*e.dir,e.dir<0);
+        ctx.stroke();
+        var ea=start+1.55*e.dir;
+        var ex=e.x+R*Math.cos(ea),ey=e.y+R*flat*Math.sin(ea);
+        var tang=ea+(e.dir>0?Math.PI/2:-Math.PI/2);
+        arrow(ex,ey,11*Math.cos(tang),11*Math.sin(tang)*flat,dark()?'rgba(174,198,186,.8)':'rgba(90,110,118,.75)',2);
+      }
+    });
+    label('Turbulent eddies · σw '+fmt(M.sigmaW,2)+' m s⁻¹',430,96,muted,'center');
+  }
+  // Tower: mast, sonic anemometer and gas analyser at sensor height
+  ctx.strokeStyle=ink;ctx.lineWidth=4;
+  ctx.beginPath();ctx.moveTo(WORLD.sensorX,WORLD.ground);ctx.lineTo(WORLD.sensorX,WORLD.sensorY-16);ctx.stroke();
+  ctx.lineWidth=1.6;ctx.strokeStyle=muted;
+  for(var gy=WORLD.sensorY+36;gy<WORLD.ground;gy+=44){
+    ctx.beginPath();ctx.moveTo(WORLD.sensorX-13,gy);ctx.lineTo(WORLD.sensorX+13,gy-24);
+    ctx.moveTo(WORLD.sensorX+13,gy);ctx.lineTo(WORLD.sensorX-13,gy-24);ctx.stroke();
+  }
+  ctx.beginPath();ctx.moveTo(WORLD.sensorX,WORLD.sensorY-8);ctx.lineTo(WORLD.sensorX-92,WORLD.ground);
+  ctx.moveTo(WORLD.sensorX,WORLD.sensorY-8);ctx.lineTo(WORLD.sensorX+92,WORLD.ground);ctx.stroke();
+  ctx.strokeStyle=ink;ctx.lineWidth=3;
+  ctx.beginPath();ctx.moveTo(WORLD.sensorX,WORLD.sensorY);ctx.lineTo(WORLD.sensorX-42,WORLD.sensorY);ctx.stroke();
+  ctx.beginPath();ctx.arc(WORLD.sensorX-50,WORLD.sensorY,10,0,7);ctx.stroke();
+  ctx.fillStyle=dark()?'#6fc3e7':'#1f6f9f';
+  ctx.fillRect(WORLD.sensorX+8,WORLD.sensorY-12,40,24);
+  ctx.fillStyle=ink;ctx.font='600 13px system-ui,sans-serif';
+  ctx.fillText('IRGA',WORLD.sensorX+11,WORLD.sensorY+4);
+  label('Tower · sonic + IRGA',WORLD.sensorX+52,WORLD.sensorY-24,ink);
+  label('NEE '+fmt(M.nee,1)+' µmol m⁻² s⁻¹',WORLD.sensorX+52,WORLD.sensorY+34,
+    M.nee<0?(dark()?'#7bd8a4':'#1d7a4f'):(dark()?'#ff9a76':'#b4502e'));
+  // Particles by layer
+  particles.forEach(function(p){
+    var k=KINDS[p.kind]; if(!layers[k.layer])return;
+    ctx.fillStyle=(p.kind==='co2'&&dark())?'#e8f3ee':k.color;
+    ctx.globalAlpha=clamp(Math.min(p.life,40)/40,0,1)*0.9;
+    ctx.beginPath();ctx.arc(p.x,p.y,k.r,0,7);ctx.fill();
+    if((p.kind==='ch4'||p.kind==='n2o')&&Math.floor(p.life)%150<2){
+      ctx.globalAlpha=1;ctx.font='600 12px system-ui,sans-serif';
+      ctx.fillText(p.kind==='ch4'?'CH₄':'N₂O',p.x+6,p.y-5);
+    }
+    ctx.globalAlpha=1;
+  });
+  // Hotspot markers
+  HOTSPOTS.forEach(function(hs){
+    ctx.strokeStyle=popupKey===hs.key?(dark()?'#e8bc6a':'#b07d2b'):'rgba(128,140,132,.0)';
+    ctx.lineWidth=2.5;ctx.setLineDash([6,5]);
+    ctx.beginPath();ctx.arc(hs.x,hs.y,hs.r*0.62,0,7);ctx.stroke();ctx.setLineDash([]);
+  });
+  ctx.restore();
+  drawCompass(cw,ch);
+}
+function drawCompass(cw,ch){
+  var r=cw<640?34:42,cx=cw-r-14,cy=r+14;
+  ctx.save();
+  ctx.fillStyle=dark()?'rgba(18,38,46,.88)':'rgba(255,255,255,.88)';
+  ctx.strokeStyle=dark()?'#2a4a52':'#cfe0d2';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill();ctx.stroke();
+  ctx.fillStyle=dark()?'#e8f3ee':'#17352e';ctx.font='700 13px system-ui,sans-serif';
+  ctx.textAlign='center';ctx.fillText('N',cx,cy-r+15);
+  ctx.font='600 11px system-ui,sans-serif';
+  ctx.fillText('E',cx+r-11,cy+4);ctx.fillText('S',cx,cy+r-6);ctx.fillText('W',cx-r+11,cy+4);
+  // Footprint wedge points upwind, toward the direction wind comes from.
+  var from=(state.dir-90)*Math.PI/180;
+  ctx.fillStyle=dark()?'rgba(196,168,255,.55)':'rgba(109,79,161,.45)';
+  ctx.beginPath();ctx.moveTo(cx,cy);
+  ctx.arc(cx,cy,r-7,from-0.42,from+0.42);ctx.closePath();ctx.fill();
+  arrow(cx-Math.cos(from)*(r-14),cy-Math.sin(from)*(r-14),
+    Math.cos(from)*24,Math.sin(from)*24,dark()?'#6fc3e7':'#1f6f9f',2.6);
+  ctx.fillStyle=dark()?'#e8f3ee':'#17352e';
+  ctx.beginPath();ctx.arc(cx,cy,3.4,0,7);ctx.fill();
+  ctx.textAlign='left';ctx.restore();
+}
+
+/* ---------- hotspots and popup ---------- */
+var HOTSPOTS=[
+ {key:'tower',x:712,y:172,r:78,title:'Flux tower and sensor'},
+ {key:'canopy',x:300,y:372,r:104,title:'Canopy patch'},
+ {key:'soil',x:440,y:512,r:92,title:'Soil'},
+ {key:'atmosphere',x:300,y:118,r:118,title:'Atmosphere layer'},
+ {key:'footprint',x:470,y:486,r:96,title:'Flux footprint'}
+];
+var popupKey=null,hotspotIdx=0;
+function popupHTML(key){
+  if(key==='tower')return '<p>Sonic anemometer and infrared gas analyser sample wind, CO<sub>2</sub> and H<sub>2</sub>O fluctuations for eddy covariance (Baldocchi, 2003).</p>'+
+    '<p>Live NEE '+fmt(M.nee,1)+' µmol CO<sub>2</sub> m⁻² s⁻¹ · u* '+fmt(M.ustar,2)+' m s⁻¹ · wind '+fmt(state.wind)+' m s⁻¹ from '+fmt(state.dir,0)+'°.</p>';
+  if(key==='canopy')return '<p>Leaves take up CO<sub>2</sub> through photosynthesis, respire, and transpire water through stomata.</p>'+
+    '<p>Live GPP, model-inferred '+fmt(M.gpp,1)+' µmol CO<sub>2</sub> m⁻² s⁻¹ · transpiration '+fmt(M.transpMmH,2)+' mm h⁻¹ · PAR '+fmt(state.par,0)+' µmol photons m⁻² s⁻¹ · VPD '+fmt(state.vpd)+' kPa (Lasslop et al., 2010).</p>';
+  if(key==='soil')return '<p>Soil and roots respire CO<sub>2</sub>, and soil microbes exchange CH<sub>4</sub> and N<sub>2</sub>O at rates set by moisture and temperature.</p>'+
+    '<p>Live Reco, model-inferred '+fmt(M.reco,1)+' µmol CO<sub>2</sub> m⁻² s⁻¹ · soil heat flux '+fmt(M.gSoil,0)+' W m⁻² · CH<sub>4</sub> '+fmt(M.ch4,1)+' nmol m⁻² s⁻¹ · N<sub>2</sub>O '+fmt(M.n2o,2)+' nmol m⁻² s⁻¹, labelled soil terms.</p>';
+  if(key==='atmosphere')return '<p>Turbulent eddies mix canopy air into the boundary layer, carrying sensible heat H and latent heat LE upward or downward with the stability regime.</p>'+
+    '<p>Live H '+fmt(M.h,0)+' W m⁻² · LE '+fmt(M.le,0)+' W m⁻² · σw '+fmt(M.sigmaW,2)+' m s⁻¹ · z/L '+fmt(state.stab,2)+' ('+M.stabilityClass+') (Aubinet, 2008).</p>';
+  return '<p>The footprint weights each upwind patch by its contribution to the sensor signal, peaking close to the tower and trailing upwind (Kljun et al., 2015).</p>'+
+    '<p>Live peak '+fmt(M.peak,0)+' m upwind · 80% fetch '+fmt(M.fetch80,0)+' m · advection plus storage diagnostic '+fmt(M.advection+M.storage,1)+' µmol CO<sub>2</sub> m⁻² s⁻¹.</p>';
+}
+function showPopup(key,keepOpen){
+  popupKey=key;
+  var hs=HOTSPOTS.filter(function(h){return h.key===key;})[0];
+  $('popupTitle').textContent=hs.title;
+  $('popupBody').innerHTML=popupHTML(key);
+  $('popup').hidden=false;
+  if(!keepOpen)draw();
+}
+function hidePopup(){popupKey=null;$('popup').hidden=true;draw();}
+$('popupClose').addEventListener('click',function(){hidePopup();canvas.focus();});
+
+/* ---------- pan, pinch, wheel, tap ---------- */
+function toWorld(px,py){
+  var rect=canvas.getBoundingClientRect();
+  var base=fitBase(rect);
+  return {x:(px-view.x-(rect.width-WORLD.w*base*view.s)/2)/(base*view.s),
+          y:(py-view.y-(rect.height-WORLD.h*base*view.s)/2)/(base*view.s)};
+}
+function zoomAt(px,py,factor){
+  var before=toWorld(px,py);
+  view.s=clamp(view.s*factor,0.65,4);
+  var rect=canvas.getBoundingClientRect();
+  var base=fitBase(rect);
+  view.x=px-(rect.width-WORLD.w*base*view.s)/2-before.x*base*view.s;
+  view.y=py-(rect.height-WORLD.h*base*view.s)/2-before.y*base*view.s;
+  draw();
+}
+var pointers=new Map(),gesture=null,lastTap=0;
+function pos(e){var r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};}
+canvas.addEventListener('pointerdown',function(e){
+  try{canvas.setPointerCapture(e.pointerId);}catch(_){}
+  var p=pos(e);pointers.set(e.pointerId,p);
+  if(pointers.size===1)gesture={type:'maybe-tap',start:p,last:p,moved:0,time:Date.now()};
+  else if(pointers.size===2){var pts=Array.from(pointers.values());
+    gesture={type:'pinch',dist:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y)};}
+});
+canvas.addEventListener('pointermove',function(e){
+  if(!pointers.has(e.pointerId))return;
+  var p=pos(e);pointers.set(e.pointerId,p);
+  if(pointers.size===2&&gesture&&gesture.type==='pinch'){
+    var pts=Array.from(pointers.values());
+    var d=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+    var mid={x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2};
+    if(gesture.dist>0)zoomAt(mid.x,mid.y,d/gesture.dist);
+    gesture.dist=d;
+  }else if(pointers.size===1&&gesture){
+    var dx=p.x-gesture.last.x,dy=p.y-gesture.last.y;
+    gesture.moved+=Math.abs(dx)+Math.abs(dy);
+    if(gesture.moved>7){view.x+=dx;view.y+=dy;draw();}
+    gesture.last=p;
+  }
+});
+function endPointer(e){
+  var wasTap=gesture&&gesture.type==='maybe-tap'&&pointers.size===1&&gesture.moved<=7&&Date.now()-gesture.time<600;
+  var p=pos(e);pointers.delete(e.pointerId);
+  if(pointers.size===0)gesture=null;
+  else if(pointers.size===1){var only=Array.from(pointers.values())[0];
+    gesture={type:'pan',start:only,last:only,moved:99,time:Date.now()};}
+  if(wasTap){
+    var now=Date.now();
+    if(now-lastTap<340){view=homeView();hidePopup();lastTap=0;return;}
+    lastTap=now;
+    var w=toWorld(p.x,p.y);
+    var hit=null,best=1e9;
+    HOTSPOTS.forEach(function(hs){
+      var d=Math.hypot(w.x-hs.x,w.y-hs.y);
+      if(d<hs.r&&d<best){best=d;hit=hs;}
+    });
+    if(hit){hotspotIdx=HOTSPOTS.indexOf(hit);showPopup(hit.key);}
+    else hidePopup();
+  }
+}
+canvas.addEventListener('pointerup',endPointer);
+canvas.addEventListener('pointercancel',endPointer);
+canvas.addEventListener('wheel',function(e){
+  e.preventDefault();var p=pos(e);
+  zoomAt(p.x,p.y,Math.exp(-e.deltaY*0.0016));
+},{passive:false});
+canvas.addEventListener('dblclick',function(e){e.preventDefault();view=homeView();draw();});
+canvas.addEventListener('keydown',function(e){
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+    e.preventDefault();
+    hotspotIdx=(hotspotIdx+(e.key==='ArrowRight'?1:HOTSPOTS.length-1))%HOTSPOTS.length;
+    showPopup(HOTSPOTS[hotspotIdx].key);
+  }
+  if(e.key==='Enter'){e.preventDefault();showPopup(HOTSPOTS[hotspotIdx].key);}
+  if(e.key==='Escape')hidePopup();
+});
+$('resetView').addEventListener('click',function(){view=homeView();draw();});
+
+/* ---------- layers, conditions, theme, motion ---------- */
+[['layerBio','bio'],['layerPhys','phys'],['layerChem','chem']].forEach(function(pair){
+  $(pair[0]).addEventListener('change',function(e){layers[pair[1]]=e.target.checked;refresh();draw();});
+});
+$('resetConditions').addEventListener('click',function(){state=Object.assign({},DEFAULTS);refresh();draw();});
+function syncTheme(){
+  var isDark=dark();
+  $('themeToggle').textContent=isDark?'Day mode':'Night mode';
+  $('themeToggle').setAttribute('aria-pressed',isDark?'true':'false');
+}
+$('themeToggle').addEventListener('click',function(){
+  var next=dark()?'light':'dark';
+  document.documentElement.dataset.theme=next;
+  try{localStorage.setItem('flux-field-theme',next);}catch(_){}
+  syncTheme();draw();
+});
+var paused=false,lastFrame=performance.now();
+if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)paused=true;
+function syncPause(){
+  $('pauseBtn').textContent=paused?'Resume motion':'Pause motion';
+  $('pauseBtn').setAttribute('aria-pressed',paused?'true':'false');
+}
+$('pauseBtn').addEventListener('click',function(){paused=!paused;syncPause();if(paused)draw();});
+function frame(now){
+  var dt=clamp((now-lastFrame)/1000,0,0.05);lastFrame=now;
+  if(!paused&&document.visibilityState!=='hidden'){stepParticles(dt);draw();}
+  requestAnimationFrame(frame);
+}
+window.addEventListener('resize',draw);
+buildControls();refresh();syncTheme();syncPause();view=homeView();draw();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
