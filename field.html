@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="en-CA" data-theme="light">
 <head>
+<script>/* nb-theme pre-paint: white first visit */(function(){try{var t=localStorage.getItem("nb-theme");document.documentElement.dataset.theme=t==="dark"?"dark":"light";}catch(e){document.documentElement.dataset.theme="light";}})();</script>
+<meta name="color-scheme" content="light dark">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Flux Tower Vector Field: Canopy, Turbulence and Footprint</title>
@@ -59,7 +61,7 @@ footer{max-width:1120px;margin:auto;padding:8px 18px 34px;color:var(--muted)}
 <body>
 <a class="skip-link" href="#main">Skip to main content</a>
 <div id="error" role="alert" style="display:none;background:#7c2415;color:#fff;padding:14px 18px;font-family:ui-monospace,monospace"></div>
-<script>window.__build='2026-12-31.1';window.addEventListener('error',function(e){var d=document.getElementById('error');d.style.display='block';d.textContent='Build '+window.__build+' error: '+e.message;});try{var t=localStorage.getItem('flux-field-theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;}catch(_){}</script>
+<script>window.__build='2026-12-31.1';window.addEventListener('error',function(e){var d=document.getElementById('error');d.style.display='block';d.textContent='Build '+window.__build+' error: '+e.message;});try{var t=localStorage.getItem('nb-theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;}catch(_){}</script>
 
 <header class="wrap">
 <div class="topbar">
@@ -651,7 +653,7 @@ function syncTheme(){
 $('themeToggle').addEventListener('click',function(){
   var next=dark()?'light':'dark';
   document.documentElement.dataset.theme=next;
-  try{localStorage.setItem('flux-field-theme',next);}catch(_){}
+  try{localStorage.setItem('nb-theme',next);}catch(_){}
   syncTheme();draw();
 });
 var paused=false,lastFrame=performance.now();
